@@ -1,0 +1,760 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Cost of Production</h1>
+      <p class="page-subtitle">
+        Track production costs by commodity and region
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/cost-of-production/dashboard" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Dashboard
+      </a>
+
+      <!--  <a *ngIf="canCreateCOP()" class="btn btn-secondary" (click)="showForm = true">
+        <i class="fas fa-plus"></i>
+        Add New Record
+      </a>-->
+
+      <a *ngIf="canCreateCOP()" class="btn" (click)="openTemplateModal($event)">
+        <i class="fas fa-copy"></i>
+        Use Template
+      </a>
+      <a routerLink="/cost-of-production/templates" class="btn">
+        <i class="fas fa-layer-group"></i>
+        View/Create Templates
+      </a>
+
+      <button class="btn btn-outline-secondary" (click)="downloadRegistrationForm()" title="Download printable registration form">
+        <i class="fas fa-file-pdf"></i>
+        Download Form (PDF)
+      </button>
+
+      <a
+        *ngIf="canCreateCOP()"
+        routerLink="/cost-of-production/create"
+        class="btn active"
+      >
+        <i class="fas fa-plus"></i>
+        Add New Record
+      </a>
+      <!--   <a routerLink="/cost-of-production/reports" class="btn btn-info">
+        <i class="fas fa-chart-line"></i>
+        Reports
+      </a>-->
+    </div>
+  </div>
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+    </div>
+    <!-- Year Filter Pills -->
+    <div class="year-filter-section">
+      <label class="year-filter-label">Filter by Year:</label>
+      <div class="year-pills">
+        <button
+          *ngFor="let year of availableYears"
+          type="button"
+          class="year-pill"
+          [class.active]="selectedYear === year"
+          (click)="selectYear(year)"
+        >
+          {{ year }}
+          <span *ngIf="year === getCurrentYear()" class="year-badge">Current</span>
+        </button>
+      </div>
+    </div>
+    <div class="search-filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Type to search</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by name, commodity, district, notes…"
+            #searchInput
+            (input)="
+              filterCop(
+                searchInput.value,
+                districtFilter.value,
+                commodityFilter.value,
+                seasonFilter.value,
+                systemFilter.value,
+                statusFilter.value,
+                approvalStatusFilter.value
+              )
+            "
+          />
+        </div>
+        <div class="filter-group">
+          <label>District</label>
+          <select
+            class="form-control"
+            #districtFilter
+            (change)="
+              filterCop(
+                searchInput.value,
+                districtFilter.value,
+                commodityFilter.value,
+                seasonFilter.value,
+                systemFilter.value,
+                statusFilter.value,
+                approvalStatusFilter.value
+              )
+            "
+          >
+            <option value="">All Districts</option>
+            <option *ngFor="let d of districts" [value]="d.uuid">
+              {{ d.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Commodity</label>
+          <select
+            class="form-control"
+            #commodityFilter
+            (change)="
+              filterCop(
+                searchInput.value,
+                districtFilter.value,
+                commodityFilter.value,
+                seasonFilter.value,
+                systemFilter.value,
+                statusFilter.value,
+                approvalStatusFilter.value
+              )
+            "
+          >
+            <option value="">All Commodities</option>
+            <option *ngFor="let c of commodities" [value]="c.uuid">
+              {{ c.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Season</label>
+          <select
+            class="form-control"
+            #seasonFilter
+            (change)="
+              filterCop(
+                searchInput.value,
+                districtFilter.value,
+                commodityFilter.value,
+                seasonFilter.value,
+                systemFilter.value,
+                statusFilter.value,
+                approvalStatusFilter.value
+              )
+            "
+          >
+            <option value="">All Seasons</option>
+            <option *ngFor="let s of seasons" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>System</label>
+          <select
+            class="form-control"
+            #systemFilter
+            (change)="
+              filterCop(
+                searchInput.value,
+                districtFilter.value,
+                commodityFilter.value,
+                seasonFilter.value,
+                systemFilter.value,
+                statusFilter.value,
+                approvalStatusFilter.value
+              )
+            "
+          >
+            <option value="">All Systems</option>
+            <option *ngFor="let ps of productionSystems" [value]="ps">
+              {{ ps }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Status</label>
+          <select
+            class="form-control"
+            #statusFilter
+            (change)="
+              filterCop(
+                searchInput.value,
+                districtFilter.value,
+                commodityFilter.value,
+                seasonFilter.value,
+                systemFilter.value,
+                statusFilter.value,
+                approvalStatusFilter.value
+              )
+            "
+          >
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="draft">Draft</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Approval Status</label>
+          <select
+            class="form-control"
+            #approvalStatusFilter
+            (change)="
+              filterCop(
+                searchInput.value,
+                districtFilter.value,
+                commodityFilter.value,
+                seasonFilter.value,
+                systemFilter.value,
+                statusFilter.value,
+                approvalStatusFilter.value
+              )
+            "
+          >
+            <option value="">All Approval Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="revision_requested">Revision Requested</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- LIST (keeps shared registry look) -->
+  <div class="table-container" *ngIf="!showForm">
+    <div class="table-header">
+      <h3>
+        Registered Cost of Production
+        <span *ngIf="!isLoading">
+          ({{ totalCount }} total, showing {{ filteredCopRecords.length }})
+        </span>
+        <span *ngIf="isLoading">Loading...</span>
+      </h3>
+      <div class="pagination-controls-top" *ngIf="!isLoading && totalPages > 1">
+        <select class="form-control page-size-select" [value]="pageSize" (change)="changePageSize(+$any($event.target).value)">
+          <option [value]="10">10 per page</option>
+          <option [value]="20">20 per page</option>
+          <option [value]="50">50 per page</option>
+          <option [value]="100">100 per page</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Desktop table -->
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Name / Commodity</th>
+            <th>District</th>
+            <th>Season</th>
+            <th>System</th>
+            <th class="hide-mobile">Production Area</th>
+            <th class="hide-mobile">Total Production</th>
+            <th>Status</th>
+            <th>Approval Status</th>
+            <th>Created Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let record of filteredCopRecords">
+            <td>
+              <div class="commodity-info">
+                <div class="commodity-name" *ngIf="record?.name">
+                  <strong>{{ record.name }}</strong>
+                </div>
+                <div class="commodity-name" *ngIf="!record?.name">
+                  {{ record?.commodity?.name || record?.commodityName || "—" }}
+                </div>
+                <small class="text-muted" *ngIf="record?.name && (record?.commodity?.name || record?.commodityName)">
+                  <i class="fas fa-seedling" style="margin-right: 4px;"></i>{{ record?.commodity?.name || record?.commodityName }}
+                </small>
+                <small class="text-muted" *ngIf="record?.name && record?.district">
+                  <i class="fas fa-map-marker-alt" style="margin-right: 4px;"></i>{{ record?.district?.name || record?.district }}
+                </small>
+                <small class="text-muted" *ngIf="!record?.name && record?.notes">{{
+                  record.notes
+                }}</small>
+              </div>
+            </td>
+            <td>{{ record?.district?.name || record?.district || "—" }}</td>
+            <td>{{ record?.season || "—" }}</td>
+            <td>{{ record?.productionSystem || "—" }}</td>
+            <td class="hide-mobile">
+              <span class="area-highlight">
+                {{ record?.farmSize || "—" }} {{ record?.farmSizeUnit || "" }}
+                <span class="text-muted" *ngIf="record?.farmSizeCategory"
+                  >({{ record.farmSizeCategory }})</span
+                >
+              </span>
+            </td>
+            <td class="hide-mobile">
+              <span class="plants-count">
+                {{ record?.totalProduction || 0 | number }}
+                {{ record?.unit?.name || record?.productionUnit || "" }}
+              </span>
+            </td>
+            <td>
+              <span
+                class="badge"
+                [class.badge-success]="(record?.status || '').toLowerCase() === 'active'"
+                [class.badge-warning]="(record?.status || '').toLowerCase() === 'draft' || (record?.status || '').toLowerCase() === 'pending'"
+                [class.badge-danger]="(record?.status || '').toLowerCase() === 'inactive'"
+              >
+                <div class="badge-dot"></div>
+                {{ record?.status || "pending" | titlecase }}
+              </span>
+            </td>
+            <td>
+              <span
+                class="badge approval-status-badge"
+                [class.badge-approved]="
+                  (record?.approvalStatus || '').toLowerCase() === 'approved'
+                "
+                [class.badge-pending]="
+                  !record?.approvalStatus ||
+                  (record?.approvalStatus || '').toLowerCase() === 'pending'
+                "
+                [class.badge-rejected]="
+                  (record?.approvalStatus || '').toLowerCase() === 'rejected'
+                "
+                [class.badge-revision]="
+                  record?.approvalStatus === 'revision_requested'
+                "
+              >
+                <div class="badge-dot"></div>
+                <i
+                  class="fas"
+                  [class.fa-check-circle]="
+                    (record?.approvalStatus || '').toLowerCase() === 'approved'
+                  "
+                  [class.fa-clock]="
+                    !record?.approvalStatus ||
+                    (record?.approvalStatus || '').toLowerCase() === 'pending'
+                  "
+                  [class.fa-times-circle]="
+                    (record?.approvalStatus || '').toLowerCase() === 'rejected'
+                  "
+                  [class.fa-edit]="
+                    record?.approvalStatus === 'revision_requested'
+                  "
+                ></i>
+                {{
+                  record?.approvalStatus === "revision_requested"
+                    ? "Revision Requested"
+                    : (record?.approvalStatus | titlecase) || "Pending"
+                }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="record?.createdDate || record?.createdAt">
+                {{ (record.createdDate || record.createdAt) | date:'short' }}
+              </span>
+              <span *ngIf="!record?.createdDate && !record?.createdAt" class="text-muted">—</span>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <a
+                  class="btn btn-sm"
+                  [routerLink]="['/cost-of-production/view', record.uuid]"
+                  title="View"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+                <a
+                  [routerLink]="['/cost-of-production/edit', record.uuid]"
+                  class="btn btn-sm btn-secondary"
+                  title="Edit"
+                  *ngIf="canEditCOP()"
+                >
+                  <i class="fas fa-edit"></i>
+                </a>
+
+                <button
+                  *ngIf="canDeleteCOP()"
+                  class="btn btn-sm btn-danger"
+                  (click)="deleteRecord(record.uuid)"
+                  title="Delete"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="filteredCopRecords.length === 0">
+            <td colspan="10" class="no-data">
+              No cost of production records found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div class="loading-spinner" *ngIf="isLoading">
+      <div class="spinner"></div>
+      <p>Loading records...</p>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-container" *ngIf="!isLoading && totalPages > 1">
+      <div class="pagination-info">
+        Showing {{ (currentPage * pageSize) + 1 }} to {{ Math.min((currentPage + 1) * pageSize, totalCount) }} of {{ totalCount }} records
+      </div>
+      <div class="pagination-controls">
+        <button 
+          class="btn btn-sm" 
+          [disabled]="currentPage === 0"
+          (click)="previousPage()"
+          title="Previous page"
+        >
+          <i class="fas fa-chevron-left"></i> Previous
+        </button>
+        
+        <div class="page-numbers">
+          <button
+            *ngFor="let page of getPageNumbers()"
+            class="btn btn-sm"
+            [class.btn-primary]="page === currentPage"
+            [class.disabled]="page === -1"
+            (click)="page >= 0 && goToPage(page)"
+            [disabled]="page === -1"
+          >
+            {{ page === -1 ? '...' : page + 1 }}
+          </button>
+        </div>
+        
+        <button 
+          class="btn btn-sm" 
+          [disabled]="currentPage >= totalPages - 1"
+          (click)="nextPage()"
+          title="Next page"
+        >
+          Next <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile cards -->
+    <div class="mobile-cards">
+      <div class="mobile-card" *ngFor="let record of filteredCopRecords">
+        <div class="mobile-card-header">
+          <div>
+            <h4 class="mobile-card-title" *ngIf="record?.name">
+              {{ record.name }}
+            </h4>
+            <h4 class="mobile-card-title" *ngIf="!record?.name">
+              {{ record?.commodity?.name || record?.commodityName || "—" }}
+            </h4>
+            <p class="mobile-card-subtitle" *ngIf="record?.name && (record?.commodity?.name || record?.commodityName)">
+              <i class="fas fa-seedling" style="margin-right: 4px; font-size: 11px;"></i>{{ record?.commodity?.name || record?.commodityName }}
+            </p>
+            <p class="mobile-card-subtitle" *ngIf="record?.name && record?.district">
+              <i class="fas fa-map-marker-alt" style="margin-right: 4px; font-size: 11px;"></i>{{ record?.district?.name || record?.district }}
+            </p>
+            <p class="mobile-card-subtitle" *ngIf="!record?.name">
+              {{ record?.district?.name || record?.district || "—" }}
+            </p>
+          </div>
+          <div class="mobile-card-tags">
+            <span
+              class="badge"
+              [class.badge-success]="(record?.status || '').toLowerCase() === 'active'"
+              [class.badge-warning]="(record?.status || '').toLowerCase() === 'draft' || (record?.status || '').toLowerCase() === 'pending'"
+              [class.badge-danger]="(record?.status || '').toLowerCase() === 'inactive'"
+            >
+              {{ record?.status || "pending" | titlecase }}
+            </span>
+            <span
+              class="badge approval-status-badge"
+              [class.badge-approved]="
+                (record?.approvalStatus || '').toLowerCase() === 'approved'
+              "
+              [class.badge-pending]="
+                !record?.approvalStatus ||
+                (record?.approvalStatus || '').toLowerCase() === 'pending'
+              "
+              [class.badge-rejected]="
+                (record?.approvalStatus || '').toLowerCase() === 'rejected'
+              "
+              [class.badge-revision]="
+                record?.approvalStatus === 'revision_requested'
+              "
+            >
+              <div class="badge-dot"></div>
+              <i
+                class="fas"
+                [class.fa-check-circle]="
+                  (record?.approvalStatus || '').toLowerCase() === 'approved'
+                "
+                [class.fa-clock]="
+                  !record?.approvalStatus ||
+                  (record?.approvalStatus || '').toLowerCase() === 'pending'
+                "
+                [class.fa-times-circle]="
+                  (record?.approvalStatus || '').toLowerCase() === 'rejected'
+                "
+                [class.fa-edit]="
+                  record?.approvalStatus === 'revision_requested'
+                "
+              ></i>
+              {{
+                record?.approvalStatus === "revision_requested"
+                  ? "Revision Requested"
+                  : (record?.approvalStatus | titlecase) || "Pending"
+              }}
+            </span>
+          </div>
+        </div>
+
+        <div class="mobile-card-content">
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Season</span>
+            <span class="mobile-card-value">{{ record?.season || "—" }}</span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">System</span>
+            <span class="mobile-card-value">{{
+              record?.productionSystem || "—"
+            }}</span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Production Area</span>
+            <span class="mobile-card-value">
+              {{ record?.farmSize || "—" }} {{ record?.farmSizeUnit || "" }}
+              <span *ngIf="record?.farmSizeCategory"
+                >({{ record.farmSizeCategory }})</span
+              >
+            </span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Total Production</span>
+            <span class="mobile-card-value">
+              {{ record?.totalProduction || 0 | number }}
+              {{ record?.unit?.name || record?.productionUnit || "" }}
+            </span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Created Date</span>
+            <span class="mobile-card-value">
+              <span *ngIf="record?.createdDate || record?.createdAt">
+                {{ (record.createdDate || record.createdAt) | date:'short' }}
+              </span>
+              <span *ngIf="!record?.createdDate && !record?.createdAt" class="text-muted">—</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="mobile-card-actions">
+          <button
+            class="btn btn-sm btn-secondary"
+            [routerLink]="['/cost-of-production/view', record.uuid]"
+          >
+            <i class="fas fa-eye"></i>
+          </button>
+          <button
+            *ngIf="canDeleteCOP()"
+            class="btn btn-sm btn-danger"
+            (click)="deleteRecord(record.uuid)"
+          >
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="no-data" *ngIf="filteredCopRecords.length === 0">
+        No cost of production records found matching your criteria.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================= -->
+<!-- NEW: Create-from-Template -->
+<!-- ========================= -->
+<div class="modal-backdrop" *ngIf="showTemplateModal">
+  <div class="modal-panel" style="max-width: 900px">
+    <div class="modal-header">
+      <h3><i class="fas fa-layer-group"></i> Create from Template</h3>
+      <button class="btn btn-icon" (click)="closeTemplateModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <form
+      [formGroup]="templateForm"
+      (ngSubmit)="createFromTemplate()"
+      class="modal-body"
+    >
+      <div class="search-row">
+        <label>Search Templates</label>
+        <input
+          class="form-control"
+          type="text"
+          placeholder="Search by name or commodity…"
+          [value]="templateSearch"
+          #tplSearch
+          (input)="onTemplateSearch(tplSearch.value)"
+        />
+      </div>
+
+      <div
+        style="
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+          margin-top: 8px;
+        "
+      >
+        <div
+          style="
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            max-height: 320px;
+            overflow: auto;
+          "
+        >
+          <div
+            class="template-row"
+            *ngFor="let t of templates"
+            (click)="selectTemplate(t)"
+            [class.selected]="templateForm.value.templateUuid === t.uuid"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 10px;
+              cursor: pointer;
+            "
+          >
+            <input
+              type="radio"
+              [checked]="templateForm.value.templateUuid === t.uuid"
+            />
+            <div class="grow">
+              <div style="font-weight: 600">{{ t.name }}</div>
+              <small class="text-muted">
+                {{ t.commodity?.name || "—" }} · {{ t.copType || "—" }} ·
+                {{ t.productionSystem || "—" }}
+                <span *ngIf="t.totalCosts != null">
+                  · BZD {{ t.totalCosts | number : "1.2-2" }}</span
+                >
+              </small>
+            </div>
+          </div>
+
+          <div
+            class="no-data"
+            *ngIf="!isLoadingTemplates && templates.length === 0"
+            style="padding: 12px"
+          >
+            No templates found.
+          </div>
+          <div class="loading" *ngIf="isLoadingTemplates" style="padding: 12px">
+            <div class="spinner"></div>
+            Loading templates…
+          </div>
+        </div>
+
+        <!-- Overrides -->
+        <div>
+          <div class="form-row">
+            <label>Name</label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="name"
+              placeholder="e.g., John's Farm - Sweet Pepper - 2025"
+            />
+            <small class="form-text text-muted">
+              Optional: A friendly name for this COP record
+            </small>
+          </div>
+
+          <div class="form-row">
+            <label>District</label>
+            <select class="form-control" formControlName="districtUuid">
+              <option value="">Select district</option>
+              <option *ngFor="let d of districts" [value]="d.uuid">
+                {{ d.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label>Test Date</label>
+            <input
+              type="date"
+              class="form-control"
+              formControlName="testDate"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>Production Unit</label>
+            <select class="form-control" formControlName="productionUnitUuid">
+              <option value="">Select unit</option>
+              <option *ngFor="let u of units" [value]="u.uuid">
+                {{ u.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label>Production Area</label>
+            <input
+              type="number"
+              class="form-control"
+              formControlName="farmSize"
+            />
+          </div>
+
+          <div class="form-row">
+            <label>Total Production</label>
+            <input
+              type="number"
+              class="form-control"
+              formControlName="totalProduction"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="closeTemplateModal()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="isUseTemplateDisabled()"
+        >
+          Use Template
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

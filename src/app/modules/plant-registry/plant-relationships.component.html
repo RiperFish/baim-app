@@ -1,0 +1,450 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Plant Species & Varieties Relationships</h1>
+      <p class="page-subtitle">
+        Hierarchical view of plant species and their registered varieties
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/plant-species/list" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i>
+        Back to Species List
+      </a>
+    </div>
+  </div>
+
+  <!-- Statistics Overview -->
+  <section class="statistics-section">
+    <div class="stats-grid">
+      <div class="stats-card" style="background: #bff0db90">
+        <div class="stat-card-title">
+          <div class="stat-icon species">
+            <i class="fas fa-leaf"></i>
+          </div>
+          <div class="stat-label">Total Species</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalSpecies }}</div>
+        </div>
+      </div>
+
+      <div class="stats-card" style="background: #fae0c190">
+        <div class="stat-card-title">
+          <div class="stat-icon varieties">
+            <i class="fas fa-dna"></i>
+          </div>
+          <div class="stat-label">Total Varieties</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalVarieties }}</div>
+        </div>
+      </div>
+
+      <div class="stats-card" style="background: #f3c5c590">
+        <div class="stat-card-title">
+          <div class="stat-icon with-varieties">
+            <i class="fas fa-sitemap"></i>
+          </div>
+          <div class="stat-label">Species with Varieties</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ speciesWithVarietiesCount }}</div>
+          <div class="stat-label"></div>
+        </div>
+      </div>
+
+      <div class="stats-card" style="background: #d5d2fe90">
+        <div class="stat-card-title">
+          <div class="stat-icon without-varieties">
+            <i class="fas fa-exclamation-triangle"></i>
+          </div>
+          <div class="stat-label">Species without Varieties</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ speciesWithoutVarietiesCount }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filter Controls -->
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Filter Relationships
+      </h3>
+      <!--  <button class="btn btn-sm" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button> -->
+    </div>
+
+    <div class="filter-content">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Search</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search species or varieties..."
+            [(ngModel)]="searchTerm"
+            (input)="applyFilters()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Category</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedCategory"
+            (change)="applyFilters()"
+          >
+            <option value="">All Categories</option>
+            <option
+              *ngFor="let category of categories"
+              [value]="category.value"
+            >
+              {{ category.displayName }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Propagation Method</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedPropagationMethod"
+            (change)="applyFilters()"
+          >
+            <option value="">All Methods</option>
+            <option
+              *ngFor="let method of propagationMethods"
+              [value]="method.value"
+            >
+              {{ method.displayName }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-toggles">
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showOnlyWithVarieties"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Only species with varieties
+        </label>
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showOnlyPriority"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Only priority plants
+        </label>
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showOnlyMarketable"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Only marketable plants
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Loading plant relationships...</p>
+  </div>
+
+  <!-- Relationships Tree -->
+  <section class="relationships-section" *ngIf="!isLoading">
+    <div class="table-container">
+      <div class="relationships-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fas fa-sitemap"></i>
+          </div>
+          Species & Varieties Tree ({{ filteredSpeciesWithVarieties.length }})
+          <span class="results-count"
+            >{{ filteredSpeciesWithVarieties.length }} of
+            {{ totalSpecies }} species</span
+          >
+        </h3>
+        <div class="view-controls">
+          <div
+            class=""
+            (click)="expandAll()"
+            style="font-size: 14px;font-weight: 500;cursor: pointer;display: flex;align-items: center;gap: 8px;"
+          >
+            <i class="fas fa-expand-alt"></i>
+            Expand All
+          </div>
+          <div
+            class=""
+            (click)="collapseAll()"
+            style="font-size: 14px;font-weight: 500;cursor: pointer;display: flex;align-items: center;gap: 8px;"
+          >
+            <i class="fas fa-compress-alt"></i>
+            Collapse All
+          </div>
+        </div>
+      </div>
+
+      <div class="relationships-content">
+        <div class="tree-container">
+          <div
+            class="species-item"
+            *ngFor="let item of filteredSpeciesWithVarieties; let i = index"
+          >
+            <!-- Species Header -->
+            <div class="species-header" (click)="toggleSpeciesExpansion(i)">
+              <div class="species-info">
+                <div class="expand-toggle">
+                  <i
+                    class="fa"
+                    [class.fa-caret-right]="!item.isExpanded"
+                    [class.fa-caret-down]="item.isExpanded"
+                  ></i>
+                </div>
+                <div class="species-icon">
+                  <i
+                    [class]="getCategoryIcon(item.species.category || 'OTHER')"
+                  ></i>
+                </div>
+                <div class="species-details">
+                  <h4 class="species-name">{{ item.species.commonName }}</h4>
+                  <p
+                    class="species-scientific"
+                    *ngIf="item.species.scientificName"
+                  >
+                    {{ item.species.scientificName }}
+                  </p>
+                  <div class="species-meta">
+                    <span
+                      class="category-tag"
+                      [class]="
+                        'category-' +
+                        (item.species.category || 'other').toLowerCase()
+                      "
+                    >
+                      {{
+                        item.species.category
+                          ? getCategoryDisplayName(item.species.category)
+                          : "No Category"
+                      }}
+                    </span>
+                    <span *ngIf="item.species.family" class="family-tag">
+                      {{ item.species.family }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="species-summary">
+                <div class="variety-count">
+                  <span class="count-number">{{ item.varietyCount }}</span>
+                  <span class="count-label">{{
+                    item.varietyCount === 1 ? "variety" : "varieties"
+                  }}</span>
+                </div>
+                <div class="species-flags">
+                  <span
+                    *ngIf="item.species.plantPriority"
+                    class="flag-badge priority"
+                    title="High Priority"
+                  >
+                    <i class="fas fa-star"></i>
+                  </span>
+                  <span
+                    *ngIf="item.species.marketPlant"
+                    class="flag-badge market"
+                    title="Marketable"
+                  >
+                    <i class="fas fa-store"></i>
+                  </span>
+                  <span
+                    class="badge status-badge"
+                    [class.badge-success]="item.species.isActive"
+                    [class.inactive]="!item.species.isActive"
+                  >
+                    <div class="badge-dot"></div>
+                    {{ item.species.isActive ? "Active" : "Inactive" }}
+                  </span>
+                </div>
+                <div class="species-actions">
+                  <a
+                    [routerLink]="['/plant-species/view', item.species.uuid]"
+                    class="btn btn-sm"
+                    title="View Species"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <a
+                    *ngIf="canEditPlants()"
+                    [routerLink]="['/plant-species/edit', item.species.uuid]"
+                    class="btn btn-sm btn-secondary"
+                    title="Edit Species"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Varieties List (Expandable) -->
+            <div class="varieties-container" *ngIf="item.isExpanded">
+              <div class="varieties-list" *ngIf="item.varietyCount > 0">
+                <div
+                  class="variety-item"
+                  *ngFor="let variety of item.varieties; let last = last"
+                >
+                  <div class="variety-connector" [class.last]="last">
+                    <div class="connector-line"></div>
+                    <div class="connector-node"></div>
+                  </div>
+
+                  <div class="variety-content">
+                    <div class="variety-info">
+                      <h5 class="variety-name">
+                        {{ variety.varietyName || variety.commonName }}
+                      </h5>
+                      <p
+                        class="variety-scientific"
+                        *ngIf="variety.scientificName"
+                      >
+                        {{ variety.scientificName }}
+                      </p>
+                      <div class="variety-details">
+                        <span
+                          *ngIf="variety.propagationMethod"
+                          class="propagation-tag"
+                        >
+                          <i
+                            [class]="
+                              getPropagationIcon(variety.propagationMethod)
+                            "
+                          ></i>
+                          {{
+                            getPropagationMethodDisplayName(
+                              variety.propagationMethod
+                            )
+                          }}
+                        </span>
+                        <span *ngIf="variety.maturityDays" class="maturity-tag">
+                          <i class="fas fa-calendar"></i>
+                          {{ variety.maturityDays }} days
+                        </span>
+                        <span *ngIf="variety.averageYieldKg" class="yield-tag">
+                          <i class="fas fa-weight"></i>
+                          {{ variety.averageYieldKg }} kg
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="variety-summary">
+                      <div class="variety-flags">
+                        <span
+                          *ngIf="variety.plantPriority"
+                          class="flag-badge priority"
+                          title="High Priority"
+                        >
+                          <i class="fas fa-star"></i>
+                        </span>
+                        <span
+                          *ngIf="variety.marketPlant"
+                          class="flag-badge market"
+                          title="Marketable"
+                        >
+                          <i class="fas fa-store"></i>
+                        </span>
+                        <span
+                          class="status-badge"
+                          [class.active]="variety.isActive"
+                          [class.inactive]="!variety.isActive"
+                        >
+                          {{ variety.isActive ? "Active" : "Inactive" }}
+                        </span>
+                      </div>
+                      <div class="variety-actions">
+                        <a
+                          [routerLink]="['/plant-varieties/view', variety.uuid]"
+                          class="btn btn-sm"
+                          title="View Variety"
+                        >
+                          <i class="fas fa-eye"></i>
+                        </a>
+                        <a
+                          *ngIf="canEditPlants()"
+                          [routerLink]="['/plant-varieties/edit', variety.uuid]"
+                          class="btn btn-sm btn-secondary"
+                          title="Edit Variety"
+                        >
+                          <i class="fas fa-edit"></i>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="no-varieties" *ngIf="item.varietyCount === 0">
+                <div class="no-varieties-content">
+                  <i class="fas fa-info-circle"></i>
+                  <span>No varieties registered for this species</span>
+                  <a
+                    *ngIf="canCreatePlants()"
+                    [routerLink]="['/plant-species/view', item.species.uuid]"
+                    class="btn btn-xs btn-success"
+                  >
+                    <i class="fas fa-plus"></i>
+                    Add Variety
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Empty State -->
+  <div
+    class="empty-state"
+    *ngIf="!isLoading && filteredSpeciesWithVarieties.length === 0"
+  >
+    <div class="empty-content">
+      <i class="fas fa-search"></i>
+      <h4>No Results Found</h4>
+      <p>No plant species match your current filter criteria.</p>
+      <button
+        class="btn btn-primary"
+        (click)="
+          searchTerm = '';
+          selectedCategory = '';
+          selectedPropagationMethod = '';
+          showOnlyWithVarieties = false;
+          showOnlyPriority = false;
+          showOnlyMarketable = false;
+          applyFilters()
+        "
+      >
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,322 @@
+<!-- Linked Products (Variants) -->
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <div>
+      <h5 class="mb-0">Products</h5>
+      <small class="text-muted">Variants linked to this agroprocessor</small>
+    </div>
+    <button
+            class="btn btn-sm btn-primary"
+            (click)="openLinkForm()"
+            *ngIf="canCreateProduct() && !showLinkForm"
+    >
+      + Link Product
+    </button>
+  </div>
+
+  <div class="card-body p-0">
+    <div *ngIf="!linkedProducts?.length" class="p-4 text-muted">
+      No products linked yet.
+      <button
+              class="btn btn-link btn-sm p-0 ms-1 align-baseline"
+              (click)="openLinkForm()"
+              *ngIf="canCreateProduct()"
+      >
+        Link the first one
+      </button>
+    </div>
+
+    <div class="table-responsive" *ngIf="linkedProducts?.length">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light">
+        <tr>
+          <th class="text-nowrap">Name</th>
+          <th class="text-nowrap">Type</th>
+          <th class="text-nowrap">Capacity</th>
+          <th class="text-nowrap">Price / Unit</th>
+          <th class="text-nowrap">Markets</th>
+          <th class="text-nowrap">Active</th>
+          <th class="text-end text-nowrap" *ngIf="canCreateProduct()">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let row of linkedProducts">
+          <td class="align-middle">
+            <div class="fw-semibold">
+              {{ row.product.productName || '—' }}
+            </div>
+            <div class="small text-muted">
+              Product: {{ row.product.productName || '—' }}
+            </div>
+          </td>
+          <td class="align-middle text-capitalize">
+            {{ (row.product.productType || '') | lowercase }}
+          </td>
+          <td class="align-middle">
+            <ng-container *ngIf="row.productionCapacity; else noCap">
+              {{ row.productionCapacity | number:'1.0-2' }}
+              {{ row.productionUnit || '' }}
+              <span *ngIf="row.productionTimeframe" class="text-muted">
+                  / {{ (row.productionTimeframe || '') | lowercase }}
+                </span>
+            </ng-container>
+            <ng-template #noCap>—</ng-template>
+          </td>
+          <td class="align-middle">
+            <ng-container *ngIf="row.pricePerUnit != null; else noPrice">
+              {{ row.pricePerUnit | number:'1.2-2' }}
+            </ng-container>
+            <ng-template #noPrice>—</ng-template>
+          </td>
+          <td class="align-middle">
+            {{ row.targetMarkets || '—' }}
+          </td>
+          <td class="align-middle">
+              <span class="badge" [class.bg-success]="row.isActive" [class.bg-secondary]="!row.isActive">
+                {{ row.isActive ? 'Yes' : 'No' }}
+              </span>
+          </td>
+          <td class="align-middle text-end" *ngIf="canCreateProduct()">
+            <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    (click)="unlinkProduct(row.uuid, row.product.productName)"
+                    title="Remove link"
+            >
+              Delete
+            </button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Link Product Form -->
+<div class="card mb-3" *ngIf="showLinkForm" [formGroup]="linkForm">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <h5 class="mb-0">Link Product</h5>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-secondary btn-sm" (click)="cancelLinkForm()">Cancel</button>
+      <button class="btn btn-primary btn-sm" (click)="submitLinkForm()" [disabled]="submitting || linkForm.invalid">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+        Save
+      </button>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <!-- Basic -->
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Product</label>
+        <select class="form-select" formControlName="productUuid">
+          <option [ngValue]="null">Select product…</option>
+          <option *ngFor="let p of availableProducts" [ngValue]="p.uuid">
+            {{ p.productName }} • {{ (p.productType || '') | lowercase }}
+          </option>
+        </select>
+        <div class="invalid-feedback d-block" *ngIf="isFieldInvalid('productUuid')">
+          Product is required.
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Price per Unit</label>
+        <input type="number" step="0.01" class="form-control" formControlName="pricePerUnit" placeholder="e.g. 5.50">
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Production Capacity</label>
+        <input type="number" class="form-control" formControlName="productionCapacity" placeholder="e.g. 1200">
+        <div class="invalid-feedback d-block" *ngIf="isFieldInvalid('productionCapacity')">
+          Capacity must be zero or greater.
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Unit</label>
+        <input class="form-control" formControlName="productionUnit" placeholder="bottles / kg / L…">
+        <div class="invalid-feedback d-block" *ngIf="isFieldInvalid('productionUnit')">
+          Unit is required.
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Timeframe</label>
+        <select class="form-select" formControlName="productionTimeframe">
+          <option [ngValue]="null">Select timeframe…</option>
+          <option *ngFor="let t of timeframes" [ngValue]="t">{{ t }}</option>
+        </select>
+        <div class="invalid-feedback d-block" *ngIf="isFieldInvalid('productionTimeframe')">
+          Timeframe is required.
+        </div>
+      </div>
+    </div>
+
+    <hr class="my-4">
+
+    <!-- Specification -->
+    <div class="row g-3">
+      <div class="col-md-12">
+        <h6 class="mb-2">Specification (optional)</h6>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Size</label>
+        <input class="form-control" formControlName="size" placeholder="e.g. 250">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Unit</label>
+        <select class="form-select" formControlName="unit">
+          <option [ngValue]="null">—</option>
+          <option *ngFor="let u of units" [ngValue]="u">{{ u }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Packaging</label>
+        <select class="form-select" formControlName="packagingMaterial">
+          <option [ngValue]="null">—</option>
+          <option *ngFor="let m of packagingMaterials" [ngValue]="m.key">{{ m.label }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Shelf life</label>
+        <div class="input-group">
+          <input type="number" class="form-control" formControlName="shelfLife" placeholder="e.g. 12">
+          <select class="form-select" formControlName="shelfLifeUnit" style="max-width: 9rem">
+            <option [ngValue]="null">—</option>
+            <option *ngFor="let s of shelfLifeUnits" [ngValue]="s">{{ s }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col-md-12">
+        <label class="form-label">Storage conditions</label>
+        <input class="form-control" formControlName="storageConditions" placeholder="Cool, dry place">
+      </div>
+    </div>
+
+    <hr class="my-4">
+
+    <!-- Nutrition -->
+    <div class="row g-3">
+      <div class="col-md-12">
+        <h6 class="mb-2">Nutritional Info (optional)</h6>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Serving size</label>
+        <input class="form-control" formControlName="servingSize" placeholder="e.g. 5 ml">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Calories</label>
+        <input type="number" class="form-control" formControlName="calories">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Protein (g)</label>
+        <input type="number" class="form-control" formControlName="protein">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Fat (g)</label>
+        <input type="number" class="form-control" formControlName="fat">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Carbohydrates (g)</label>
+        <input type="number" class="form-control" formControlName="carbohydrates">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Sodium (mg)</label>
+        <input type="number" class="form-control" formControlName="sodium">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Sugar (g)</label>
+        <input type="number" class="form-control" formControlName="sugar">
+      </div>
+    </div>
+  </div>
+
+  <div class="card-footer d-flex justify-content-end gap-2">
+    <button class="btn btn-outline-secondary" (click)="cancelLinkForm()">Cancel</button>
+    <button class="btn btn-primary" (click)="submitLinkForm()" [disabled]="submitting || linkForm.invalid">
+      <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+      Save
+    </button>
+  </div>
+</div>
+
+
+<!-- Header actions: add a Help toggle button next to existing buttons -->
+<div class="header-actions" style="gap: 8px;">
+  <button class="btn btn-secondary" type="button" (click)="toggleHelp()">
+    <i class="fas" [class.fa-question-circle]="!showHelp" [class.fa-times]="showHelp"></i>
+    {{ showHelp ? 'Close Help' : 'Help' }}
+  </button>
+</div>
+
+<!-- Inline Help Panel -->
+<div *ngIf="showHelp" class="card" style="margin:16px 0;">
+  <div class="table-header">
+    <h3 style="margin:0;"><i class="fas fa-info-circle"></i> Agroprocessor Products — How this works</h3>
+  </div>
+  <div class="table-responsive" style="padding:16px;">
+    <div class="help-row" style="display:flex; gap:14px; align-items:flex-start; margin-bottom:10px;">
+      <i class="fas fa-link" style="color: var(--primary-green); margin-top:4px;"></i>
+      <div>
+        <strong>Linking a Product</strong>
+        <div class="text-muted">
+          Choose a <em>generic Product</em> from the registry and link it to this Agroprocessor. Each link can have its own
+          <strong>production details</strong> (capacity, unit, timeframe, markets, price).
+        </div>
+      </div>
+    </div>
+
+    <div class="help-row" style="display:flex; gap:14px; align-items:flex-start; margin-bottom:10px;">
+      <i class="fas fa-cogs" style="color: var(--primary-green); margin-top:4px;"></i>
+      <div>
+        <strong>Specifications live on the Link</strong>
+        <div class="text-muted">
+          Define <strong>size & unit</strong>, <strong>packaging material</strong>, <strong>shelf life (+unit)</strong>,
+          <strong>storage</strong>, and <strong>nutritional info</strong> here. This lets different processors produce the same product differently.
+        </div>
+      </div>
+    </div>
+
+    <div class="help-row" style="display:flex; gap:14px; align-items:flex-start; margin-bottom:10px;">
+      <i class="fas fa-certificate" style="color: var(--primary-green); margin-top:4px;"></i>
+      <div>
+        <strong>Certifications belong here</strong>
+        <div class="text-muted">
+          Certifications (e.g., Food Safety, Organic) are recorded at the <em>Agroprocessor Product</em> level — not on the generic Product.
+          If you don’t see product-level certifications anymore, that’s expected.
+        </div>
+      </div>
+    </div>
+
+    <div class="help-row" style="display:flex; gap:14px; align-items:flex-start; margin-bottom:10px;">
+      <i class="fas fa-chart-bar" style="color: var(--primary-green); margin-top:4px;"></i>
+      <div>
+        <strong>Reports & Exports</strong>
+        <div class="text-muted">
+          Use the Products → Reports page for category/type/status distributions and linkage rates. CSV/PDF exports are available.
+        </div>
+      </div>
+    </div>
+
+    <div class="help-row" style="display:flex; gap:14px; align-items:flex-start;">
+      <i class="fas fa-shield-alt" style="color: var(--primary-green); margin-top:4px;"></i>
+      <div>
+        <strong>Permissions</strong>
+        <div class="text-muted">
+          Access is controlled by roles: <code>ROLE_VIEW_Product</code>, <code>ROLE_CREATE_Product</code>,
+          <code>ROLE_EDIT_Product</code>, <code>ROLE_DELETE_Product</code>. If actions are disabled, contact an admin.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

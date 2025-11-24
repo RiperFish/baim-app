@@ -1,0 +1,283 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Plant Registry Dashboard</h1>
+      <p class="page-subtitle">
+        Overview of plant species and varieties in Belize
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/plant-species/list" class="btn">
+        <i class="fas fa-list"></i>
+        View All Species
+      </a>
+
+      <a *ngIf="canViewHelp()" routerLink="/plant-species/help" class="btn">
+        <i class="fas fa-question-circle"></i>
+        Help
+      </a>
+      <a routerLink="/plant-species/reports" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Reports & Analytics
+      </a>
+      <a routerLink="/plant-species/create" class="btn active">
+        <i class="fas fa-plus"></i>
+        Register New Species
+      </a>
+    </div>
+  </div>
+
+  <!-- Quick Statistics -->
+  <section class="quick-stats">
+    <div class="stats-grid">
+      <div class="stats-card fade-in" style="background: #bff0db90">
+        <!-- <div class="stat-icon species">
+          <i class="fas fa-leaf"></i>
+        </div> -->
+        <div class="stat-card-title">
+          <div class="stat-icon species">
+            <i class="fas fa-leaf"></i>
+          </div>
+          <div class="stat-label">Total Species</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.totalSpecies }}</div>
+          <div class="stat-detail">Registered in system</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #fae0c190">
+        <div class="stat-card-title">
+          <div class="stat-icon varieties">
+            <i class="fas fa-dna"></i>
+          </div>
+          <div class="stat-label">Total Varieties</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.totalVarieties }}</div>
+          <div class="stat-detail">Different cultivars</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #f3c5c590">
+        <div class="stat-card-title">
+          <div class="stat-icon priority">
+            <i class="fas fa-star"></i>
+          </div>
+          <div class="stat-label">Priority Species</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.prioritySpecies }}</div>
+          <div class="stat-detail">High importance plants</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #d5d2fe90">
+        <div class="stat-card-title">
+          <div class="stat-icon marketable">
+            <i class="fas fa-store"></i>
+          </div>
+          <div class="stat-label">Marketable Species</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.marketableSpecies }}</div>
+          <div class="stat-detail">Commercial value plants</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Activity -->
+  <section class="recent-activity">
+    <div class="activity-grid">
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-clock"></i>
+            </div>
+            Recent Species
+          </h3>
+        </div>
+        <div class="card-content">
+          <table style="width: 100%">
+            <thead>
+              <th>Name</th>
+              <th>Scientific Name</th>
+              <th>Family</th>
+              <th>Category</th>
+              <th>Actions</th>
+            </thead>
+            <tbody>
+              <tr *ngFor="let species of recentSpecies">
+                <td>{{ species.commonName }}</td>
+                <td>{{ species.scientificName || "No scientific name" }}</td>
+                <td>{{ species.family || "Unknown family" }}</td>
+                <td>{{ getCategoryDisplayName(species.category || "") }}</td>
+                <td>
+                  <div class="action-buttons">
+                    <span
+                      *ngIf="species.plantPriority"
+                      class="priority-badge"
+                      title="High Priority"
+                    >
+                      <i class="fas fa-star"></i>
+                    </span>
+                    <span
+                      *ngIf="species.marketPlant"
+                      class="market-badge"
+                      title="Marketable"
+                    >
+                      <i class="fas fa-store"></i>
+                    </span>
+                    <a
+                      [routerLink]="['/plant-species/view', species.uuid]"
+                      class="btn"
+                    >
+                      <i class="fas fa-eye"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-state" *ngIf="recentSpecies.length === 0">
+            <i class="fas fa-leaf"></i>
+            <p>No recent species</p>
+          </div>
+          <div class="activity-list" style="display: none">
+            <div class="activity-item" *ngFor="let species of recentSpecies">
+              <div class="activity-info">
+                <h4>{{ species.commonName }}</h4>
+                <p>{{ species.scientificName || "No scientific name" }}</p>
+                <small
+                  >{{ species.family || "Unknown family" }} •
+                  {{ getCategoryDisplayName(species.category || "") }}</small
+                >
+              </div>
+              <div class="activity-actions">
+                <span
+                  *ngIf="species.plantPriority"
+                  class="priority-badge"
+                  title="High Priority"
+                >
+                  <i class="fas fa-star"></i>
+                </span>
+                <span
+                  *ngIf="species.marketPlant"
+                  class="market-badge"
+                  title="Marketable"
+                >
+                  <i class="fas fa-store"></i>
+                </span>
+                <a
+                  [routerLink]="['/plant-species/view', species.uuid]"
+                  class="btn btn-sm btn-secondary"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+              </div>
+            </div>
+            <div class="empty-state" *ngIf="recentSpecies.length === 0">
+              <i class="fas fa-leaf"></i>
+              <p>No recent species</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-tags"></i>
+            </div>
+            Top Categories
+          </h3>
+        </div>
+        <div class="card-content">
+          <table style="width: 100%">
+            <thead>
+              <th style="width: 50px;">Icon</th>
+              <th style="width: 160px;">Category</th>
+              <th style="width: 50px;">Species *</th>
+              <th >%</th>
+            </thead>
+            <tbody>
+              <tr *ngFor="let category of topCategories">
+                <td>
+                  <div class="category-icon">
+                    <i [class]="getCategoryIcon(category.name)"></i>
+                  </div>
+                </td>
+                <td>{{ category.name }}</td>
+                <td>{{ category.count }}</td>
+                <td>
+                  <div class="category-bar">
+                    <div
+                      class="category-fill"
+                      [style.width.%]="category.percentage"
+                    ></div>
+                  </div>
+                </td>
+   
+              </tr>
+            </tbody>
+          </table>
+          <div class="categories-list" style="display: none;">
+            <div class="category-item" *ngFor="let category of topCategories">
+              <div class="category-icon">
+                <i [class]="getCategoryIcon(category.name)"></i>
+              </div>
+              <div class="category-info">
+                <span class="category-name">{{ category.name }}</span>
+                <span class="category-count">{{ category.count }} species</span>
+              </div>
+              <div class="category-bar">
+                <div
+                  class="category-fill"
+                  [style.width.%]="category.percentage"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="quick-actions" style="display: none">
+    <div class="actions-grid">
+      <a routerLink="/plant-species/create" class="action-card primary">
+        <div class="action-icon">
+          <i class="fas fa-plus"></i>
+        </div>
+        <div class="action-content">
+          <h3>Register New Species</h3>
+          <p>Add a new plant species to the registry</p>
+        </div>
+      </a>
+
+      <a routerLink="/plant-species/list" class="action-card secondary">
+        <div class="action-icon">
+          <i class="fas fa-list"></i>
+        </div>
+        <div class="action-content">
+          <h3>Browse All Species</h3>
+          <p>View and manage all registered plants</p>
+        </div>
+      </a>
+
+      <a routerLink="/plant-species/relationships" class="action-card info">
+        <div class="action-icon">
+          <i class="fas fa-sitemap"></i>
+        </div>
+        <div class="action-content">
+          <h3>Species Relationships</h3>
+          <p>Explore species and variety connections</p>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

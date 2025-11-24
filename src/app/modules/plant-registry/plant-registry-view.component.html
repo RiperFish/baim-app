@@ -1,0 +1,599 @@
+<div class="dashboard-content-container" *ngIf="species">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ species.commonName }}</h1>
+      <p class="page-subtitle">Plant Species Details</p>
+    </div>
+    <div class="header-actions">
+      <a
+        *ngIf="canEditSpecies()"
+        [routerLink]="['/plant-species/edit', species.uuid]"
+        class="btn btn-primary"
+      >
+        <i class="fas fa-edit"></i>
+        Edit Details
+      </a>
+      <a routerLink="/plant-species/list" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i>
+        Back to List
+      </a>
+    </div>
+  </div>
+
+  <div class="details-grid">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-leaf"></i></div>
+          Basic Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Common Name:</label>
+          <span>{{ species.commonName }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Species Name:</label>
+          <span>{{ species.speciesName || "Not specified" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Scientific Name:</label>
+          <span class="scientific-name">{{
+            species.scientificName || "Not specified"
+          }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Family:</label>
+          <span>{{ species.family || "Not specified" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Category:</label>
+          <span
+            class="category-badge badge"
+            [class]="'category-' + (species.category || 'other').toLowerCase()"
+          >
+            {{
+              species.category
+                ? getCategoryDisplayName(species.category)
+                : "Not specified"
+            }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Species Code:</label>
+          <span>{{ species.code || "Not assigned" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-flag"></i></div>
+          Classification & Flags
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Status:</label>
+          <span
+            class="badge"
+            [class.badge-success]="species.isActive"
+            [class.badge-danger]="!species.isActive"
+          >
+            {{ species.isActive ? "Active" : "Inactive" }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Plant Priority:</label>
+          <span>
+            <i
+              class="fas fa-star"
+              [style.color]="species.plantPriority ? '#ffc107' : '#e0e0e0'"
+            ></i>
+            {{ species.plantPriority ? "High Priority" : "Normal Priority" }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Market Plant:</label>
+          <span>
+            <i
+              class="fas fa-check-circle"
+              [style.color]="species.marketPlant ? '#4caf50' : '#e0e0e0'"
+            ></i>
+            {{ species.marketPlant ? "Marketable" : "Not Marketable" }}
+          </span>
+        </div>
+        <div class="detail-row" *ngIf="species.sortOrder">
+          <label>Sort Order:</label>
+          <span>{{ species.sortOrder }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section" *ngIf="species.description">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-file-text"></i>
+          </div>
+          Description
+        </h3>
+      </div>
+      <div class="detail-content">
+        <p class="description-text">{{ species.description }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plant Varieties Section -->
+  <section class="varieties-section">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-dna"></i></div>
+          Plant Varieties ({{ varieties.length }})
+        </h3>
+        <div class="section-actions" *ngIf="canCreateVariety()">
+          <button
+            class="btn btn-sm btn-success"
+            (click)="showVarietyForm = true"
+          >
+            <i class="fas fa-plus"></i>
+            Add Variety
+          </button>
+        </div>
+      </div>
+      <div class="detail-content">
+        <!-- Add Variety Form -->
+        <div
+          class="variety-form-container"
+          *ngIf="showVarietyForm && canCreateVariety()"
+        >
+          <div class="variety-form">
+            <h5>Add New Variety</h5>
+            <form [formGroup]="varietyForm" (ngSubmit)="onVarietySubmit()">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">
+                    Common Name *
+                    <i
+                      class="fas fa-question-circle help-icon"
+                      title="Common name for this plant variety"
+                    ></i>
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="commonName"
+                    placeholder="e.g., Tommy Atkins"
+                    [class.error]="isVarietyFieldInvalid('commonName')"
+                  />
+                  <small class="form-help"
+                    >Enter the common name used for this specific variety</small
+                  >
+                  <div
+                    class="error-message"
+                    *ngIf="isVarietyFieldInvalid('commonName')"
+                  >
+                    Common name is required
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">
+                    Variety Name
+                    <i
+                      class="fas fa-question-circle help-icon"
+                      title="Specific variety or cultivar name"
+                    ></i>
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="varietyName"
+                    placeholder="e.g., Tommy Atkins"
+                  />
+                  <small class="form-help"
+                    >Specific variety or cultivar name if different from common
+                    name</small
+                  >
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">
+                    Scientific Name
+                    <i
+                      class="fas fa-question-circle help-icon"
+                      title="Scientific name including variety designation"
+                    ></i>
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="scientificName"
+                    placeholder="e.g., Mangifera indica 'Tommy Atkins'"
+                  />
+                  <small class="form-help"
+                    >Scientific name with variety designation in quotes</small
+                  >
+                </div>
+                <div class="form-group">
+                  <label class="form-label">
+                    Propagation Method
+                    <i
+                      class="fas fa-question-circle help-icon"
+                      title="Primary method used to propagate this variety"
+                    ></i>
+                  </label>
+                  <select
+                    class="form-control"
+                    formControlName="propagationMethod"
+                  >
+                    <option value="">Select Method</option>
+                    <option
+                      *ngFor="let method of propagationMethods"
+                      [value]="method.value"
+                    >
+                      {{ method.displayName }}
+                    </option>
+                  </select>
+                  <small class="form-help"
+                    >Select the primary method used to propagate this
+                    variety</small
+                  >
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">
+                    Maturity Days
+                    <i
+                      class="fas fa-question-circle help-icon"
+                      title="Number of days from planting to harvest/maturity"
+                    ></i>
+                  </label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    formControlName="maturityDays"
+                    min="1"
+                    placeholder="e.g., 90"
+                  />
+                  <small class="form-help"
+                    >Average number of days from planting to harvest or
+                    maturity</small
+                  >
+                </div>
+                <div class="form-group">
+                  <label class="form-label">
+                    Average Yield (kg)
+                    <i
+                      class="fas fa-question-circle help-icon"
+                      title="Expected yield per plant or per unit area"
+                    ></i>
+                  </label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    formControlName="averageYieldKg"
+                    min="0"
+                    step="0.1"
+                    placeholder="e.g., 25.5"
+                  />
+                  <small class="form-help"
+                    >Average expected yield in kilograms per plant or per unit
+                    area</small
+                  >
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">
+                  Description
+                  <i
+                    class="fas fa-question-circle help-icon"
+                    title="Detailed description of this variety"
+                  ></i>
+                </label>
+                <textarea
+                  class="form-control"
+                  formControlName="description"
+                  rows="3"
+                  placeholder="Enter variety description"
+                ></textarea>
+                <small class="form-help"
+                  >Describe the characteristics, uses, and special features of
+                  this variety</small
+                >
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-secondary"
+                  (click)="cancelVarietyForm()"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-sm btn-primary"
+                  [disabled]="varietyForm.invalid || isSubmittingVariety"
+                >
+                  <span *ngIf="isSubmittingVariety" class="spinner"></span>
+                  Add Variety
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="varieties-grid" *ngIf="varieties.length > 0">
+          <div class="variety-card" *ngFor="let variety of varieties">
+            <div class="variety-header">
+              <h5>{{ variety.varietyName || variety.commonName }}</h5>
+              <span
+                class="variety-status"
+                [class.active]="variety.isActive"
+                [class.inactive]="!variety.isActive"
+              >
+                {{ variety.isActive ? "Active" : "Inactive" }}
+              </span>
+            </div>
+
+            <div class="variety-details">
+              <div class="detail-item" *ngIf="variety.scientificName">
+                <i class="fas fa-dna"></i>
+                <span>{{ variety.scientificName }}</span>
+              </div>
+              <div class="detail-item" *ngIf="variety.propagationMethod">
+                <i class="fas fa-seedling"></i>
+                <span>{{
+                  getPropagationMethodDisplayName(
+                    variety.propagationMethod
+                  )
+                }}</span>
+              </div>
+              <div class="detail-item" *ngIf="variety.maturityDays">
+                <i class="fas fa-calendar"></i>
+                <span>{{ variety.maturityDays }} days to maturity</span>
+              </div>
+              <div class="detail-item" *ngIf="variety.averageYieldKg">
+                <i class="fas fa-weight"></i>
+                <span>{{ variety.averageYieldKg }} kg average yield</span>
+              </div>
+              <div class="detail-item" *ngIf="variety.climate">
+                <i class="fas fa-cloud-sun"></i>
+                <span>{{ variety.climate }}</span>
+              </div>
+              <div class="detail-item" *ngIf="variety.soil">
+                <i class="fas fa-mountain"></i>
+                <span>{{ variety.soil }}</span>
+              </div>
+            </div>
+
+            <div
+              class="variety-flags"
+              *ngIf="variety.plantPriority || variety.marketPlant"
+            >
+              <span *ngIf="variety.plantPriority" class="flag-badge priority">
+                <i class="fas fa-star"></i>
+                Priority
+              </span>
+              <span *ngIf="variety.marketPlant" class="flag-badge market">
+                <i class="fas fa-store"></i>
+                Market
+              </span>
+            </div>
+
+            <div class="variety-actions">
+              <a
+                [routerLink]="['/plant-varieties/view', variety.uuid]"
+                class="btn btn-sm btn-secondary"
+              >
+                <i class="fas fa-eye"></i>
+                View
+              </a>
+              <a
+                *ngIf="canEditVariety()"
+                [routerLink]="['/plant-varieties/edit', variety.uuid]"
+                class="btn btn-sm btn-primary"
+              >
+                <i class="fas fa-edit"></i>
+                Edit
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="no-varieties" *ngIf="varieties.length === 0">
+          <div class="no-varieties-content">
+            <svg
+              width="64"
+              height="64"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              style="color: var(--text-muted)"
+            >
+              <path
+                d="M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M12,4A1,1 0 0,0 11,5V11A1,1 0 0,0 12,12A1,1 0 0,0 13,11V5A1,1 0 0,0 12,4M12,14C14.67,14 17.8,15.4 20,17.5V22H4V17.5C6.2,15.4 9.33,14 12,14Z"
+              />
+            </svg>
+            <h5>No Varieties Registered</h5>
+            <p>This plant species has no varieties registered yet.</p>
+            <button
+              *ngIf="canCreateVariety()"
+              class="btn btn-success"
+              (click)="showVarietyForm = true"
+            >
+              <i class="fas fa-plus"></i>
+              Add First Variety
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Species Image Section (Full Width) -->
+  <section class="species-image-section">
+    <div class="detail-section full-width-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-image"></i></div>
+          Species Image
+        </h3>
+        <div class="image-actions" *ngIf="canEditSpecies()">
+          <button
+            class="btn btn-primary"
+            (click)="showImageUpload = !showImageUpload"
+          >
+            <i class="fas fa-camera"></i>
+            {{ species.imageUrl ? "Update" : "Upload" }} Image
+          </button>
+        </div>
+      </div>
+      <div class="detail-content">
+        <div class="species-image-display">
+          <div class="image-container">
+            <img
+              [src]="getDisplayImageUrl()"
+              [alt]="species.commonName"
+              class="species-image"
+              (error)="onImageError($event)"
+            />
+            <div class="image-overlay" *ngIf="!species.imageFileName">
+              <div class="placeholder-content">
+                <i class="fas fa-image" style="font-size: 48px; opacity: 0.5;"></i>
+                <span>No Plant Image Available</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="image-info" *ngIf="species.imageFileName">
+            <div class="info-item">
+              <i class="fas fa-file"></i>
+              <span>{{ species.imageFileName || "Unknown filename" }}</span>
+            </div>
+            <div class="info-item" *ngIf="species.imageFileType">
+              <i class="fas fa-tag"></i>
+              <span>{{ species.imageFileType }}</span>
+            </div>
+            <div class="info-item" *ngIf="species.imageFileSize">
+              <i class="fas fa-weight"></i>
+              <span
+                >{{ species.imageFileSize / 1024 | number : "1.1-1" }} KB</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Image Upload Section -->
+        <div
+          class="image-upload-section"
+          *ngIf="showImageUpload && canEditSpecies()"
+        >
+          <div class="upload-container">
+            <div class="upload-area" *ngIf="!imagePreviewUrl">
+              <input
+                type="file"
+                id="imageUpload"
+                accept="image/*"
+                (change)="onImageSelected($event)"
+                style="display: none"
+              />
+              <label for="imageUpload" class="upload-label">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span>Click to select image</span>
+                <small>JPG, PNG, or GIF (max 5MB)</small>
+              </label>
+            </div>
+
+            <div class="image-preview" *ngIf="imagePreviewUrl">
+              <img
+                [src]="imagePreviewUrl"
+                alt="Preview"
+                class="preview-image"
+              />
+              <div class="preview-actions">
+                <button
+                  class="btn btn-success"
+                  (click)="uploadImage()"
+                  [disabled]="isUploadingImage"
+                >
+                  <span *ngIf="isUploadingImage" class="spinner"></span>
+                  <i *ngIf="!isUploadingImage" class="fas fa-upload"></i>
+                  {{ isUploadingImage ? "Uploading..." : "Upload Image" }}
+                </button>
+                <button class="btn btn-secondary" (click)="cancelImageUpload()">
+                  <i class="fas fa-times"></i>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="system-info">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-clock"></i></div>
+          System Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row" *ngIf="species.createdDate">
+          <label>Created:</label>
+          <span>{{ species.createdDate | date : "medium" }}</span>
+        </div>
+        <div class="detail-row" *ngIf="species.createdBy">
+          <label>Created By:</label>
+          <span>{{ species.createdBy }}</span>
+        </div>
+        <div class="detail-row" *ngIf="species.editedDate">
+          <label>Last Updated:</label>
+          <span>{{ species.editedDate | date : "medium" }}</span>
+        </div>
+        <div class="detail-row" *ngIf="species.editedBy">
+          <label>Last Edited By:</label>
+          <span>{{ species.editedBy }}</span>
+        </div>
+        <div class="detail-row" *ngIf="!species.createdDate && !species.editedDate && !species.createdBy && !species.editedBy">
+          <span style="color: var(--text-muted); font-style: italic;">System information not available</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a
+      *ngIf="canEditSpecies()"
+      [routerLink]="['/plant-species/edit', species.uuid]"
+      class="btn btn-primary"
+    >
+      <i class="fas fa-edit"></i>
+      Edit Species
+    </a>
+    <button
+      *ngIf="canDeleteSpecies()"
+      class="btn btn-danger"
+      (click)="deleteSpecies()"
+    >
+      <i class="fas fa-trash"></i>
+      Delete Species
+    </button>
+  </div>
+</div>
+
+<div class="loading-container" *ngIf="!species">
+  <div class="spinner"></div>
+  <p>Loading plant species details...</p>
+</div>

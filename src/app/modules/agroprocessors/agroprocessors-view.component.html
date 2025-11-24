@@ -1,0 +1,2047 @@
+<div class="dashboard-content-container" *ngIf="agroprocessor">
+  <!-- ========== Header ========== -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ agroprocessor.nameOfAgroprocessor }}</h1>
+      <p class="page-subtitle">Agroprocessor Details</p>
+    </div>
+    <div class="header-actions">
+      <a
+        *ngIf="canEditAgroprocessor() && agroprocessor?.uuid"
+        [routerLink]="['/agroprocessors/edit', agroprocessor.uuid]"
+        class="btn btn-secondary"
+      >
+        <i class="fas fa-edit"></i>
+        Edit Details
+      </a>
+      <a routerLink="/agroprocessors/list" class="btn">
+        <i class="fas fa-arrow-left"></i>
+        Back to List
+      </a>
+    </div>
+  </div>
+
+  <!-- ========== Approval Status Banner ========== -->
+  <div
+    class="approval-status-banner"
+    *ngIf="agroprocessor.approvalStatus"
+    [class.status-approved]="agroprocessor.approvalStatus === 'approved'"
+    [class.status-pending]="agroprocessor.approvalStatus === 'pending'"
+    [class.status-rejected]="agroprocessor.approvalStatus === 'rejected'"
+    [class.status-revision]="
+      agroprocessor.approvalStatus === 'revision_requested'
+    "
+  >
+    <div class="banner-content">
+      <div class="banner-icon">
+        <i
+          class="fas"
+          [class.fa-check-circle]="agroprocessor.approvalStatus === 'approved'"
+          [class.fa-clock]="agroprocessor.approvalStatus === 'pending'"
+          [class.fa-times-circle]="agroprocessor.approvalStatus === 'rejected'"
+          [class.fa-edit]="
+            agroprocessor.approvalStatus === 'revision_requested'
+          "
+        ></i>
+      </div>
+      <div class="banner-text">
+        <div class="banner-title">
+          {{ getApprovalStatusTitle() }}
+        </div>
+        <div class="banner-description">
+          {{ getApprovalStatusDescription() }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Details Grid ========== -->
+  <div class="details-grid">
+    <!-- Company -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-industry"></i>
+          </div>
+          Company Information
+        </h3>
+      </div>
+
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Company Name:</label>
+          <span>{{ agroprocessor.nameOfAgroprocessor }}</span>
+        </div>
+
+        <div class="detail-row" *ngIf="agroprocessor.registrationNumber">
+          <label>Registration Number:</label>
+          <span>{{ agroprocessor.registrationNumber }}</span>
+        </div>
+
+        <div class="detail-row" *ngIf="agroprocessor.ownership">
+          <label>Ownership:</label>
+          <span>{{ agroprocessor.ownership | titlecase }}</span>
+        </div>
+
+        <div class="detail-row">
+          <label>Business Size:</label>
+          <span>{{ agroprocessor.businessSize }}</span>
+        </div>
+
+        <div class="detail-row">
+          <label>Contact Person:</label>
+          <span>{{ agroprocessor.contactPerson || "Not provided" }}</span>
+        </div>
+
+        <div class="detail-row">
+          <label>Contact Number:</label>
+          <span>{{ agroprocessor.phoneNumber || "Not provided" }}</span>
+        </div>
+
+        <div class="detail-row" *ngIf="agroprocessor.website">
+          <label>Website:</label>
+          <span
+            ><a [href]="agroprocessor.website" target="_blank">{{
+              agroprocessor.website
+            }}</a></span
+          >
+        </div>
+
+        <div class="detail-row">
+          <label>Status:</label>
+          <span
+            class="badge"
+            [class.badge-success]="agroprocessor.status === 'active'"
+            [class.badge-warning]="agroprocessor.status === 'pending'"
+            [class.badge-danger]="agroprocessor.status === 'inactive'"
+          >
+            {{ agroprocessor.status | titlecase }}
+          </span>
+        </div>
+
+        <div class="detail-row" *ngIf="agroprocessor.approvalStatus">
+          <label>Approval Status:</label>
+          <span
+            class="badge approval-status-badge"
+            [class.badge-approved]="agroprocessor.approvalStatus === 'approved'"
+            [class.badge-pending]="agroprocessor.approvalStatus === 'pending'"
+            [class.badge-rejected]="agroprocessor.approvalStatus === 'rejected'"
+            [class.badge-revision]="
+              agroprocessor.approvalStatus === 'revision_requested'
+            "
+          >
+            <i
+              class="fas"
+              [class.fa-check-circle]="
+                agroprocessor.approvalStatus === 'approved'
+              "
+              [class.fa-clock]="agroprocessor.approvalStatus === 'pending'"
+              [class.fa-times-circle]="
+                agroprocessor.approvalStatus === 'rejected'
+              "
+              [class.fa-edit]="
+                agroprocessor.approvalStatus === 'revision_requested'
+              "
+            ></i>
+            {{
+              agroprocessor.approvalStatus === "revision_requested"
+                ? "Revision Requested"
+                : (agroprocessor.approvalStatus | titlecase)
+            }}
+          </span>
+        </div>
+
+        <div class="detail-row">
+          <label>Start Date:</label>
+          <span>{{ agroprocessor.startDate | date : "mediumDate" }}</span>
+        </div>
+      </div>
+      <div
+        class="approval-actions"
+        *ngIf="canApprove() && agroprocessor.approvalStatus === 'pending'"
+      >
+        <button
+          class="btn btn-sm btn-success"
+          (click)="approveAgroprocessor()"
+          title="Approve Registration"
+        >
+          <i class="fas fa-check"></i> Approve
+        </button>
+        <button
+          class="btn btn-sm btn-warning"
+          (click)="requestRevision()"
+          title="Request Revision"
+        >
+          <i class="fas fa-edit"></i> Request Revision
+        </button>
+        <button
+          class="btn btn-sm btn-danger"
+          (click)="rejectAgroprocessor()"
+          title="Reject Registration"
+        >
+          <i class="fas fa-times"></i> Reject
+        </button>
+      </div>
+      <div class="approval-actions" *ngIf="canResubmit()">
+        <button
+          class="btn btn-sm btn-primary"
+          (click)="resubmitForApproval()"
+          title="Resubmit for Approval"
+        >
+          <i class="fas fa-redo"></i> Resubmit for Approval
+        </button>
+      </div>
+    </div>
+
+    <!-- Contact -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-user"></i></div>
+          Address & Contact Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Email:</label>
+          <span
+            ><a href="mailto:{{ agroprocessor.emailAddress }}">{{
+              agroprocessor.emailAddress || "—"
+            }}</a></span
+          >
+        </div>
+        <div class="detail-row">
+          <label>Phone:</label>
+          <span
+            ><a href="tel:{{ agroprocessor.phoneNumber }}">{{
+              agroprocessor.phoneNumber || "—"
+            }}</a></span
+          >
+        </div>
+        <div class="detail-row">
+          <label>Address:</label>
+          <span>{{ agroprocessor.address || "—" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>District:</label>
+          <span>{{ agroprocessor.district || "—" }}</span>
+        </div>
+
+        <ng-container *ngIf="hasCoords(); else noCoords">
+          <div class="detail-row">
+            <label>Coordinates:</label>
+            <span class="coordinates">{{ lat }}, {{ lng }}</span>
+          </div>
+
+          <!-- Map preview (inline) -->
+          <div class="map-card">
+            <div
+              id="previewMap"
+              class="map-preview"
+              style="height: 163px; margin-bottom: 4px"
+            ></div>
+            <div
+              class="map-toolbar"
+              style="
+                display: flex;
+                gap: 8px;
+                justify-content: end;
+                flex-wrap: wrap;
+                margin-top: 12px;
+              "
+            >
+              <a
+                class="btn btn-secondary btn-sm"
+                [href]="'https://maps.google.com/?q=' + lat + ',' + lng"
+                target="_blank"
+              >
+                <i class="fas fa-external-link-alt"></i> View in Google Maps
+              </a>
+              <button
+                class="btn btn-sm btn-secondary"
+                (click)="toggleMapType()"
+              >
+                <i class="fas fa-layer-group"></i>
+                {{ currentMapType === "satellite" ? "Satellite" : "Road" }}
+              </button>
+              <button
+                class="btn btn-sm btn-primary"
+                (click)="openLocationPicker()"
+              >
+                <i class="fas fa-map-pin"></i> Edit on Map
+              </button>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #noCoords>
+          <div class="location-fallback">
+            <h4>
+              <i class="fas fa-exclamation-triangle"></i> Location not set
+            </h4>
+            <p>Set the company’s location directly on the map.</p>
+            <button
+              *ngIf="canEditAgroprocessor()"
+              class="btn btn-primary btn-sm"
+              (click)="openLocationPicker()"
+            >
+              <i class="fas fa-map-pin"></i> Pick Location
+            </button>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Group/Individual details -->
+    <div class="detail-section" *ngIf="agroprocessor.groupIndividualDetails">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-users"></i></div>
+          Group/Individual Details
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Group/Individual Name:</label
+          ><span>{{
+            agroprocessor.groupIndividualDetails.nameOfGroupIndividual
+          }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Group Type:</label
+          ><span>{{ agroprocessor.groupIndividualDetails.groupType }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Leader Contact:</label
+          ><span>{{ agroprocessor.groupIndividualDetails.leaderContact }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Leader Gender:</label
+          ><span>{{ agroprocessor.groupIndividualDetails.leaderGender }}</span>
+        </div>
+        <div
+          class="detail-row"
+          *ngIf="agroprocessor.groupIndividualDetails.leaderDOB"
+        >
+          <label>Leader Date of Birth:</label
+          ><span>{{
+            agroprocessor.groupIndividualDetails.leaderDOB | date : "mediumDate"
+          }}</span>
+        </div>
+        <div
+          class="detail-row"
+          *ngIf="agroprocessor.groupIndividualDetails.leaderPhoneNumber"
+        >
+          <label>Leader Phone:</label
+          ><span
+            ><a
+              href="tel:{{
+                agroprocessor.groupIndividualDetails.leaderPhoneNumber
+              }}"
+              >{{ agroprocessor.groupIndividualDetails.leaderPhoneNumber }}</a
+            ></span
+          >
+        </div>
+        <div
+          class="detail-row"
+          *ngIf="agroprocessor.groupIndividualDetails.leaderEmailAddress"
+        >
+          <label>Leader Email:</label
+          ><span
+            ><a
+              href="mailto:{{
+                agroprocessor.groupIndividualDetails.leaderEmailAddress
+              }}"
+              >{{ agroprocessor.groupIndividualDetails.leaderEmailAddress }}</a
+            ></span
+          >
+        </div>
+        <div
+          class="detail-row"
+          *ngIf="
+            agroprocessor.groupIndividualDetails.leaderHighestEducationLevel
+          "
+        >
+          <label>Leader Education:</label
+          ><span>{{
+            agroprocessor.groupIndividualDetails.leaderHighestEducationLevel
+          }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Number of Persons:</label
+          ><span>{{
+            agroprocessor.groupIndividualDetails.numberOfPersonsInGroup
+          }}</span>
+        </div>
+        <div
+          class="detail-row"
+          *ngIf="agroprocessor.groupIndividualDetails.trainingReceived"
+        >
+          <label>Training Received:</label
+          ><span>{{
+            agroprocessor.groupIndividualDetails.trainingReceived
+          }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products & Categories (from profile fields) + Financial -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-boxes"></i></div>
+          Products, Categories & Financial
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Product Categories:</label>
+          <div class="categories-display">
+            <span
+              class="category-tag"
+              *ngFor="let category of productCategories"
+              >{{ category }}</span
+            >
+            <span *ngIf="!productCategories?.length" class="no-data"
+              >No categories listed</span
+            >
+          </div>
+        </div>
+        <div class="detail-row">
+          <label>Commodities Processed:</label>
+          <div class="commodities-display">
+            <span
+              class="commodity-tag"
+              *ngFor="let commodity of rawMaterialsCommodities"
+              >{{ commodity }}</span
+            >
+            <span *ngIf="!rawMaterialsCommodities?.length" class="no-data"
+              >No commodities listed</span
+            >
+          </div>
+        </div>
+        <div class="detail-row" *ngIf="agroprocessor.annualGrossIncome">
+          <label>Annual Gross Income:</label>
+          <span class="income-highlight"
+            >BZD {{ agroprocessor.annualGrossIncome | number }}</span
+          >
+        </div>
+        <div class="detail-row" *ngIf="agroprocessor.sourceOfFunds">
+          <label>Source of Funds:</label>
+          <span>{{ agroprocessor.sourceOfFunds }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Processing Capacity -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-cogs"></i></div>
+          Processing Capacity
+          <span style="font-size: 14px">({{ totalCapacitySummary }})</span>
+        </h3>
+        <!-- <button
+          type="button"
+          class="capacity-toggle-btn"
+          (click)="toggleCapacitySection()"
+          *ngIf="getCapacityByProduct().length > 0"
+          [attr.aria-expanded]="capacitySectionExpanded"
+          [attr.aria-label]="
+            capacitySectionExpanded
+              ? 'Collapse capacity list'
+              : 'Expand capacity list'
+          "
+        >
+          <i
+            class="fas fa-chevron-down"
+            [class.rotated]="capacitySectionExpanded"
+          ></i>
+        </button> -->
+      </div>
+      <div class="detail-content">
+        <!-- Summary when collapsed -->
+        <!-- <div
+          class="capacity-summary"
+          *ngIf="!capacitySectionExpanded && getCapacityByProduct().length > 0"
+          (click)="toggleCapacitySection()"
+          [attr.aria-expanded]="capacitySectionExpanded"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="toggleCapacitySection()"
+          (keydown.space)="toggleCapacitySection(); $event.preventDefault()"
+        >
+          <span class="summary-text">
+            <i
+              class="fas fa-info-circle"
+              style="margin-right: 6px; color: var(--primary-green)"
+            ></i>
+            {{ totalCapacitySummary }}
+            <span class="expand-hint"> - Click to view details</span>
+          </span>
+          <i class="fas fa-chevron-down expand-icon"></i>
+        </div> -->
+
+        <!-- Show capacity grouped by product from linked products -->
+        <div *ngIf="getCapacityByProduct().length > 0">
+          <div class="capacity-list" *ngIf="getCapacityByProduct().length > 0">
+            <!-- capacitySectionExpanded && -->
+            <div
+              class="capacity-item"
+              *ngFor="let product of getCapacityByProduct()"
+            >
+              <div class="capacity-header">
+                <h5>{{ product.productName }}</h5>
+              </div>
+              <div class="capacity-details">
+                <span class="capacity-value">
+                  {{ product.totalCapacity | number }} {{ product.unit }}
+                </span>
+                <span class="capacity-timeframe" *ngIf="product.timeframe">
+                  / {{ product.timeframe }}
+                </span>
+              </div>
+              <div class="capacity-count" *ngIf="product.items.length > 1">
+                <small class="text-muted">
+                  ({{ product.items.length }} entries combined)
+                </small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Show message if no capacity data -->
+          <div class="detail-row" *ngIf="getCapacityByProduct().length === 0">
+            <label>Total Capacity:</label>
+            <span class="no-data">
+              No processing capacity data available. Link products to add
+              capacity.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Show message if no capacity data -->
+      <div class="detail-row" *ngIf="getCapacityByProduct().length === 0">
+        <label>Total Capacity:</label>
+        <span class="no-data"
+          >No processing capacity data available. Link products to add
+          capacity.</span
+        >
+      </div>
+    </div>
+
+    <!-- Operations -->
+    <div
+      class="detail-section"
+      *ngIf="agroprocessor.technologyUsed || agroprocessor.challenges"
+    >
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-tools"></i></div>
+          Operations
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row" *ngIf="agroprocessor.technologyUsed">
+          <label>Technology Used:</label>
+          <span>{{ agroprocessor.technologyUsed }}</span>
+        </div>
+        <div class="detail-row" *ngIf="agroprocessor.challenges">
+          <label>Challenges:</label>
+          <span>{{ agroprocessor.challenges }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Linked Products Section ========== -->
+  <section class="products-section">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-box"></i>
+          </div>
+          Produced Products
+          <span style="font-size: 14px"
+            >({{ linkedProductsCount }} products)</span
+          >
+        </h3>
+        <div
+          class="section-actions"
+          style="display: flex; align-items: center; gap: 16px"
+        >
+          <div class="summary-pill" *ngIf="linkedProducts.length">
+            Total production: {{ getTotalProcessingCapacity() | number }} (all
+            units)
+          </div>
+          <button
+            *ngIf="canEditAgroprocessor()"
+            class="btn btn-sm btn-success"
+            (click)="showLinkProductForm = true"
+          >
+            <i class="fas fa-plus"></i> Link Product
+          </button>
+        </div>
+      </div>
+
+      <div class="detail-content">
+        <!-- LINK PRODUCT MODAL -->
+        <div
+          class="modal-backdrop"
+          *ngIf="showLinkProductForm"
+          (click)="cancelLinkProductForm()"
+        >
+          <div class="modal-panel" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h3>
+                <i class="fas fa-link"></i>
+                {{
+                  editingLinkedProduct
+                    ? "Update Product"
+                    : "Link Product to Agroprocessor"
+                }}
+              </h3>
+            </div>
+
+            <form
+              [formGroup]="linkProductForm"
+              (ngSubmit)="onLinkProductSubmit()"
+              class="modal-body"
+            >
+              <!-- Product Selection -->
+              <div class="form-row">
+                <label>Select Product *</label>
+                <div
+                  class="product-search-container"
+                  style="position: relative"
+                >
+                  <input
+                    type="text"
+                    class="form-control"
+                    [value]="productSearchTerm"
+                    (input)="onProductSearchChange($any($event.target).value)"
+                    (focus)="onProductInputFocus()"
+                    (blur)="onProductInputBlur()"
+                    placeholder="Search and select a product..."
+                    autocomplete="off"
+                  />
+                  <input type="hidden" formControlName="productUuid" />
+                  <div
+                    class="product-dropdown"
+                    *ngIf="showProductDropdown && filteredProducts.length > 0"
+                    style="
+                      position: absolute;
+                      top: 100%;
+                      left: 0;
+                      right: 0;
+                      background: white;
+                      border: 1px solid #ddd;
+                      border-radius: 4px;
+                      max-height: 300px;
+                      overflow-y: auto;
+                      z-index: 1000;
+                      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                      margin-top: 2px;
+                    "
+                  >
+                    <div
+                      *ngFor="let p of filteredProducts"
+                      class="product-dropdown-item"
+                      (mousedown)="selectProduct(p)"
+                      [class.selected]="
+                        linkProductForm.get('productUuid')?.value === p.uuid
+                      "
+                      style="
+                        padding: 10px 15px;
+                        cursor: pointer;
+                        border-bottom: 1px solid #f0f0f0;
+                        transition: background-color 0.15s ease;
+                      "
+                    >
+                      <div style="font-weight: 500; color: #333">
+                        {{ p.productName }}
+                      </div>
+                      <div
+                        style="font-size: 12px; color: #666; margin-top: 2px"
+                      >
+                        <span *ngIf="p.productType">{{ p.productType }}</span>
+                        <span *ngIf="p.productType && p.category"> • </span>
+                        <span *ngIf="p.category">{{ p.category }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    class="product-dropdown-empty"
+                    *ngIf="
+                      showProductDropdown &&
+                      filteredProducts.length === 0 &&
+                      productSearchTerm
+                    "
+                    style="
+                      position: absolute;
+                      top: 100%;
+                      left: 0;
+                      right: 0;
+                      background: white;
+                      border: 1px solid #ddd;
+                      border-radius: 4px;
+                      padding: 15px;
+                      text-align: center;
+                      color: #666;
+                      z-index: 1000;
+                      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                      margin-top: 2px;
+                    "
+                  >
+                    No products found matching "{{ productSearchTerm }}"
+                  </div>
+                </div>
+                <div
+                  class="error-message"
+                  *ngIf="isFieldInvalid('productUuid')"
+                >
+                  Please select a product
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label>Agroprocessor Product Name</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="productName"
+                  placeholder="Enter the product name used by this agroprocessor"
+                />
+              </div>
+
+              <!-- Production Information -->
+              <div class="grid-2">
+                <div class="form-row">
+                  <label>Production Capacity *</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    formControlName="productionCapacity"
+                    min="0"
+                    placeholder="e.g., 400"
+                    [class.error]="isFieldInvalid('productionCapacity')"
+                  />
+                  <div
+                    class="error-message"
+                    *ngIf="isFieldInvalid('productionCapacity')"
+                  >
+                    Production capacity is required and must be greater than 0
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label>Production Unit *</label>
+                  <select
+                    formControlName="productionUnit"
+                    class="form-control"
+                    [class.error]="isFieldInvalid('productionUnit')"
+                  >
+                    <option value="">Select Unit</option>
+                    <option *ngFor="let u of productionUnits" [value]="u.uuid">
+                      {{ u.name }}
+                    </option>
+                  </select>
+                  <div
+                    class="error-message"
+                    *ngIf="isFieldInvalid('productionUnit')"
+                  >
+                    Production unit is required
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-row">
+                  <label>Production Timeframe *</label>
+                  <select
+                    formControlName="productionTimeframe"
+                    class="form-control"
+                    [class.error]="isFieldInvalid('productionTimeframe')"
+                  >
+                    <option value="">Select Timeframe</option>
+                    <option
+                      *ngFor="let t of productionTimeframes"
+                      [value]="t.key"
+                    >
+                      {{ t.label }}
+                    </option>
+                  </select>
+                  <div
+                    class="error-message"
+                    *ngIf="isFieldInvalid('productionTimeframe')"
+                  >
+                    Production timeframe is required
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label>Price per Unit</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    formControlName="pricePerUnit"
+                    min="0"
+                    step="0.01"
+                    placeholder="e.g., 2.50"
+                  />
+                </div>
+              </div>
+
+              <!-- Product Specification -->
+              <div formGroupName="specification">
+                <div class="grid-2">
+                  <div class="form-row">
+                    <label>Size *</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="size"
+                      placeholder="e.g., 500"
+                      [class.error]="isSpecificationFieldInvalid('size')"
+                    />
+                    <div
+                      class="error-message"
+                      *ngIf="isSpecificationFieldInvalid('size')"
+                    >
+                      Size is required
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <label>Unit *</label>
+                    <select
+                      formControlName="unit"
+                      class="form-control"
+                      [class.error]="isSpecificationFieldInvalid('unit')"
+                    >
+                      <option value="">Select Unit</option>
+                      <option
+                        *ngFor="let u of productionUnits"
+                        [value]="u.uuid"
+                      >
+                        {{ u.name }}
+                      </option>
+                    </select>
+                    <div
+                      class="error-message"
+                      *ngIf="isSpecificationFieldInvalid('unit')"
+                    >
+                      Unit is required
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-row">
+                    <label>Packaging Material *</label>
+                    <select
+                      formControlName="packagingMaterial"
+                      class="form-control"
+                      [class.error]="
+                        isSpecificationFieldInvalid('packagingMaterial')
+                      "
+                    >
+                      <option value="">Select Packaging Material</option>
+                      <option
+                        *ngFor="let p of packagingMaterials"
+                        [value]="p.key"
+                      >
+                        {{ p.label }}
+                      </option>
+                    </select>
+                    <div
+                      class="error-message"
+                      *ngIf="isSpecificationFieldInvalid('packagingMaterial')"
+                    >
+                      Packaging material is required
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <label>Storage Conditions</label>
+                    <select
+                      class="form-control"
+                      formControlName="storageConditions"
+                    >
+                      <option [ngValue]="null">Select storage condition</option>
+                      <option
+                        *ngFor="let condition of storageConditionOptions"
+                        [value]="condition"
+                      >
+                        {{ condition }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-row">
+                    <label>Shelf Life</label>
+                    <input
+                      type="number"
+                      class="form-control"
+                      formControlName="shelfLife"
+                      min="1"
+                      placeholder="e.g., 12"
+                    />
+                  </div>
+                  <div class="form-row">
+                    <label>Shelf Life Unit</label>
+                    <select
+                      class="form-control"
+                      formControlName="shelfLifeUnit"
+                    >
+                      <option
+                        *ngFor="let unit of shelfLifeUnits"
+                        [value]="unit"
+                      >
+                        {{ unit }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Raw Materials -->
+              <div class="form-row">
+                <label>Raw Materials *</label>
+                <div class="array-input">
+                  <input
+                    type="text"
+                    class="form-control"
+                    #rawMaterialInput
+                    placeholder="Enter raw material"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    (click)="
+                      addRawMaterial(rawMaterialInput.value);
+                      rawMaterialInput.value = ''
+                    "
+                  >
+                    Add
+                  </button>
+                </div>
+                <div class="array-list">
+                  <ng-container *ngFor="let rm of rawMaterials; let i = index">
+                    <span class="array-tag">
+                      {{ rm }}
+                      <button
+                        type="button"
+                        class="remove-tag"
+                        (click)="removeRawMaterial(i)"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  </ng-container>
+                </div>
+                <div
+                  class="error-message"
+                  *ngIf="rawMaterialsFA.invalid && rawMaterialsFA.touched"
+                >
+                  At least one raw material is required
+                </div>
+              </div>
+
+              <!-- Target Markets -->
+              <div class="form-row">
+                <label>Target Markets *</label>
+                <div class="array-input">
+                  <input
+                    type="text"
+                    class="form-control"
+                    #targetMarketInput
+                    placeholder="Enter target market"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    (click)="
+                      addTargetMarket(targetMarketInput.value);
+                      targetMarketInput.value = ''
+                    "
+                  >
+                    Add
+                  </button>
+                </div>
+                <div class="array-list">
+                  <span
+                    class="array-tag"
+                    *ngFor="let market of targetMarkets; let i = index"
+                  >
+                    {{ market }}
+                    <button
+                      type="button"
+                      class="remove-tag"
+                      (click)="removeTargetMarket(i)"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </div>
+                <div
+                  class="error-message"
+                  *ngIf="targetMarketsFA.invalid && targetMarketsFA.touched"
+                >
+                  At least one target market is required
+                </div>
+              </div>
+
+              <!-- Raw Material Suppliers -->
+              <div class="form-row">
+                <label>Raw Material Suppliers</label>
+                <div class="array-input">
+                  <input
+                    type="text"
+                    class="form-control"
+                    #supplierInput
+                    placeholder="Enter supplier name"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    (click)="
+                      addSupplier(supplierInput.value); supplierInput.value = ''
+                    "
+                  >
+                    Add
+                  </button>
+                </div>
+                <div class="array-list">
+                  <span
+                    class="array-tag"
+                    *ngFor="let s of rawMaterialSuppliers; let i = index"
+                  >
+                    {{ s }}
+                    <button
+                      type="button"
+                      class="remove-tag"
+                      (click)="removeSupplier(i)"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </div>
+              </div>
+
+              <div class="modal-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="cancelLinkProductForm()"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  [disabled]="isSubmittingProduct"
+                >
+                  <span *ngIf="isSubmittingProduct" class="spinner"></span>
+                  <i *ngIf="!isSubmittingProduct" class="fas fa-link"></i>
+                  {{
+                    isSubmittingProduct
+                      ? editingLinkedProduct
+                        ? "Updating..."
+                        : "Linking..."
+                      : editingLinkedProduct
+                      ? "Update Product"
+                      : "Link Product"
+                  }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Linked Products -->
+        <div class="linked-products-display" *ngIf="linkedProducts.length > 0">
+          <div class="products-grid">
+            <div
+              class="product-card"
+              [class.inactive]="!linkedProduct.isActive"
+              *ngFor="
+                let linkedProduct of linkedProducts;
+                trackBy: trackByLinkedProductUuid
+              "
+            >
+              <div class="product-header">
+                <div class="product-title">
+                  <div>
+                    <h5>
+                      {{ linkedProduct?.productName || "Unnamed" }}
+                      <span
+                        class="badge badge-status"
+                        style="font-size: 12px; padding: 2px 10px"
+                        [class.badge-success]="linkedProduct.isActive !== false"
+                        [class.badge-inactive]="
+                          linkedProduct.isActive === false
+                        "
+                        *ngIf="linkedProduct.isActive !== undefined"
+                      >
+                        {{
+                          linkedProduct.isActive !== false
+                            ? "Active"
+                            : "Inactive"
+                        }}
+                      </span>
+                    </h5>
+                  </div>
+
+                  <div
+                    [ngClass]="
+                      linkedProduct.isActive
+                        ? 'product-active'
+                        : 'product-inactive'
+                    "
+                    (click)="toggleProductStatus(linkedProduct)"
+                    [title]="
+                      linkedProduct.isActive
+                        ? 'Deactivate Product'
+                        : 'Activate Product'
+                    "
+                  >
+                    <svg
+                      class="toggle-off"
+                      width="28"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        clip-rule="evenodd"
+                        d="M16.5455 6H7.45455C4.44545 6 2 8.69 2 12C2 15.31 4.44545 18 7.45455 18H16.5455C19.5545 18 22 15.31 22 12C22 8.69 19.5545 6 16.5455 6ZM16.4444 16H7.55556C5.59111 16 4 14.21 4 12C4 9.79 5.59111 8 7.55556 8H16.4444C18.4089 8 20 9.79 20 12C20 14.21 18.4089 16 16.4444 16ZM5 12C5 10.34 6.34 9 8 9C9.66 9 11 10.34 11 12C11 13.66 9.66 15 8 15C6.34 15 5 13.66 5 12Z"
+                        fill="#000000"
+                      ></path>
+                    </svg>
+                    <svg
+                      class="toggle-on"
+                      width="28"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        clip-rule="evenodd"
+                        d="M16.5455 6H7.45455C4.44545 6 2 8.69 2 12C2 15.31 4.44545 18 7.45455 18H16.5455C19.5545 18 22 15.31 22 12C22 8.69 19.5545 6 16.5455 6ZM16.4444 16H7.55556C5.59111 16 4 14.21 4 12C4 9.79 5.59111 8 7.55556 8H16.4444C18.4089 8 20 9.79 20 12C20 14.21 18.4089 16 16.4444 16ZM13 12C13 10.34 14.34 9 16 9C17.66 9 19 10.34 19 12C19 13.66 17.66 15 16 15C14.34 15 13 13.66 13 12Z"
+                        fill="#000000"
+                      ></path>
+                    </svg>
+                  </div>
+                </div>
+                <span class="product-type-badge">
+                  {{ linkedProduct.product.productType }}
+                </span>
+              </div>
+
+              <div
+                class="product-details"
+                [class.inactive]="!linkedProduct.isActive"
+              >
+                <div class="detail-item">
+                  <i class="fas fa-link detail-icon"></i>
+                  <span class="detail-label">Product:</span>
+                  <span class="detail-value">
+                    {{ linkedProduct.product.productName }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <i class="fas fa-barcode detail-icon"></i>
+                  <span class="detail-label">Product Code:</span>
+                  <span class="detail-value">
+                    {{ linkedProduct.product.productCode || "—" }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <i class="fas fa-file-code detail-icon"></i>
+                  <span class="detail-label">HS Code:</span>
+                  <span class="detail-value">
+                    {{ linkedProduct.product.hsCode || "—" }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <i class="fas fa-box detail-icon"></i>
+                  <span class="detail-label">Sizes:</span>
+                  <span class="detail-value">
+                    {{ linkedProduct.productSpecification.size
+                    }}{{ linkedProduct.productSpecification.unit }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <i class="fas fa-cube detail-icon"></i>
+                  <span class="detail-label">Packaging:</span>
+                  <span class="detail-value">{{
+                    linkedProduct.productSpecification.packagingMaterial
+                  }}</span>
+                </div>
+
+                <div
+                  class="detail-item"
+                  *ngIf="formatList(linkedProduct.targetMarkets)"
+                >
+                  <i class="fas fa-bullseye detail-icon"></i>
+                  <span class="detail-label">Target Market:</span>
+                  <span class="detail-value">{{
+                    formatList(linkedProduct.targetMarkets)
+                  }}</span>
+                </div>
+
+                <div
+                  class="detail-item"
+                  *ngIf="formatList(linkedProduct.rawMaterials)"
+                >
+                  <i class="fas fa-seedling detail-icon"></i>
+                  <span class="detail-label">Raw Materials:</span>
+                  <span class="detail-value">{{
+                    formatList(linkedProduct.rawMaterials)
+                  }}</span>
+                </div>
+
+                <div class="detail-item" *ngIf="linkedProduct.pricePerUnit">
+                  <i class="fas fa-dollar-sign detail-icon"></i>
+                  <span class="detail-label">Price:</span>
+                  <span class="detail-value">
+                    {{ linkedProduct.currency }}
+                    {{ linkedProduct.pricePerUnit | number : "1.2-2" }}/{{
+                      linkedProduct.productionUnit
+                    }}
+                  </span>
+                </div>
+
+                <div class="detail-item">
+                  <i class="fas fa-industry detail-icon"></i>
+                  <span class="detail-label">Production:</span>
+                  <span class="detail-value">
+                    {{ linkedProduct.productionCapacity }}
+                    {{ linkedProduct.productionUnit }}
+                    {{ linkedProduct.productionTimeframe }}
+                  </span>
+                </div>
+
+                <div
+                  class="detail-item"
+                  *ngIf="formatList(linkedProduct.rawMaterialSuppliers)"
+                >
+                  <i class="fas fa-truck detail-icon"></i>
+                  <span class="detail-label">Supplier:</span>
+                  <span class="detail-value">{{
+                    formatList(linkedProduct.rawMaterialSuppliers)
+                  }}</span>
+                </div>
+
+                <div
+                  class="detail-item"
+                  *ngIf="linkedProduct.productSpecification?.storageConditions"
+                >
+                  <i class="fas fa-thermometer-half detail-icon"></i>
+                  <span class="detail-label">Storage Conditions:</span>
+                  <span class="detail-value">{{
+                    linkedProduct.productSpecification.storageConditions
+                  }}</span>
+                </div>
+              </div>
+
+              <div
+                class="product-actions"
+                [class.inactive]="!linkedProduct.isActive"
+                *ngIf="canEditAgroprocessor()"
+              >
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="startEditLinkedProduct(linkedProduct)"
+                  title="Edit Linked Product"
+                >
+                  <i class="fas fa-edit"></i>
+                  Edit
+                </button>
+                <button
+                  class="btn btn-sm btn-info"
+                  (click)="duplicateLinkedProduct(linkedProduct)"
+                  title="Duplicate/Clone Product"
+                >
+                  <i class="fas fa-copy"></i>
+                  Clone
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-products-state" *ngIf="linkedProducts.length === 0">
+          <i class="fas fa-box-open"></i>
+          <h5>No Products Linked</h5>
+          <p>This agroprocessor has no products linked yet.</p>
+          <button
+            *ngIf="canEditAgroprocessor()"
+            class="btn btn-success"
+            (click)="showLinkProductForm = true"
+          >
+            <i class="fas fa-plus"></i> Link First Product
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Attachments & Documents ========== -->
+  <section class="attachments-section">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-paperclip"></i>
+          </div>
+          Attachments
+        </h3>
+        <div class="section-actions" *ngIf="canEditAgroprocessor()">
+          <div class="upload-controls">
+            <select
+              class="form-control form-control-sm attachment-type-selector"
+              [(ngModel)]="selectedAttachmentType"
+            >
+              <option value="IMAGE">Image</option>
+              <option value="SUPPORT_DOCUMENT">Support Document</option>
+              <option value="CERTIFICATE">Certificate</option>
+            </select>
+            <label class="file-btn">
+              <input
+                type="file"
+                (change)="onAttachmentSelected($event)"
+                [disabled]="uploading"
+                [accept]="
+                  selectedAttachmentType === 'IMAGE'
+                    ? 'image/*'
+                    : '.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx'
+                "
+              />
+              <span class="btn btn-success">
+                <i class="fas fa-upload"></i>
+                {{
+                  uploading
+                    ? "Uploading..."
+                    : "Upload " +
+                      (selectedAttachmentType === "IMAGE"
+                        ? "Image"
+                        : selectedAttachmentType === "CERTIFICATE"
+                        ? "Certificate"
+                        : "Document")
+                }}
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-content">
+        <!-- Tabs -->
+        <div class="attachment-tabs">
+          <button
+            class="attachment-tab"
+            [class.active]="activeAttachmentTab === 'images'"
+            (click)="setActiveAttachmentTab('images')"
+          >
+            <i class="fas fa-image"></i>
+            Images
+            <span
+              class="tab-badge"
+              *ngIf="getAttachmentsByType('IMAGE').length > 0"
+            >
+              {{ getAttachmentsByType("IMAGE").length }}
+            </span>
+          </button>
+          <button
+            class="attachment-tab"
+            [class.active]="activeAttachmentTab === 'documents'"
+            (click)="setActiveAttachmentTab('documents')"
+          >
+            <i class="fas fa-file-alt"></i>
+            Support Documents
+            <span
+              class="tab-badge"
+              *ngIf="getAttachmentsByType('SUPPORT_DOCUMENT').length > 0"
+            >
+              {{ getAttachmentsByType("SUPPORT_DOCUMENT").length }}
+            </span>
+          </button>
+          <button
+            class="attachment-tab"
+            [class.active]="activeAttachmentTab === 'certificates'"
+            (click)="setActiveAttachmentTab('certificates')"
+          >
+            <i class="fas fa-certificate"></i>
+            Certificates
+            <span
+              class="tab-badge"
+              *ngIf="getAttachmentsByType('CERTIFICATE').length > 0"
+            >
+              {{ getAttachmentsByType("CERTIFICATE").length }}
+            </span>
+          </button>
+        </div>
+
+        <!-- Images Tab Content -->
+        <div
+          class="attachment-tab-content"
+          *ngIf="activeAttachmentTab === 'images'"
+        >
+          <div
+            class="attachments-grid"
+            *ngIf="getAttachmentsByType('IMAGE').length > 0; else noImages"
+          >
+            <div
+              class="attachment-card"
+              *ngFor="
+                let att of getAttachmentsByType('IMAGE');
+                trackBy: trackByAttachmentUuid
+              "
+              (click)="openPreview(att)"
+              style="cursor: pointer"
+            >
+              <div class="attachment-head">
+                <div class="attachment-icon">
+                  <i class="fas fa-image" style="color: #4caf50"></i>
+                </div>
+                <div class="preview" *ngIf="isImageAttachment(att)">
+                  <img
+                    *ngIf="getAttachmentImageUrl(att)"
+                    [src]="getAttachmentImageUrl(att)"
+                    alt="{{ att.fileName }}"
+                    (error)="onPreviewError($event)"
+                    (click)="$event.stopPropagation()"
+                    style="
+                      width: 120px;
+                      height: 120px;
+                      object-fit: cover;
+                      border-radius: 4px;
+                      cursor: pointer;
+                    "
+                    [attr.loading]="'lazy'"
+                    [attr.decoding]="'async'"
+                  />
+                </div>
+                <div class="meta">
+                  <div class="title">
+                    {{ att.title || att.fileName || "Image" }}
+                  </div>
+                  <div class="sub">{{ att.createdDate | date : "medium" }}</div>
+                  <div
+                    class="type-badge image"
+                    *ngIf="!att.isAgroprocessorImage"
+                  >
+                    Image
+                  </div>
+                  <div
+                    class="type-badge main-image"
+                    *ngIf="att.isAgroprocessorImage"
+                  >
+                    Main Image
+                  </div>
+                </div>
+              </div>
+              <div
+                class="attachment-actions"
+                (click)="$event.stopPropagation()"
+              >
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="downloadAttachment(att)"
+                  type="button"
+                >
+                  <i class="fas fa-download"></i> Download
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  *ngIf="canEditAgroprocessor() && !att.isAgroprocessorImage"
+                  (click)="deleteAttachment(att)"
+                >
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+                <button
+                  class="btn btn-sm btn-primary"
+                  *ngIf="canEditAgroprocessor() && att.isAgroprocessorImage"
+                  (click)="showImageUpload = true"
+                >
+                  <i class="fas fa-edit"></i> Update
+                </button>
+              </div>
+            </div>
+          </div>
+          <ng-template #noImages>
+            <div class="empty-state">
+              <i class="fas fa-image"></i>
+              <p>No images yet.</p>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Support Documents Tab Content -->
+        <div
+          class="attachment-tab-content"
+          *ngIf="activeAttachmentTab === 'documents'"
+        >
+          <div
+            class="attachments-grid"
+            *ngIf="
+              getAttachmentsByType('SUPPORT_DOCUMENT').length > 0;
+              else noDocuments
+            "
+          >
+            <div
+              class="attachment-card"
+              *ngFor="
+                let att of getAttachmentsByType('SUPPORT_DOCUMENT');
+                trackBy: trackByAttachmentUuid
+              "
+              (click)="openPreview(att)"
+              style="cursor: pointer"
+            >
+              <div class="attachment-head">
+                <div class="attachment-icon">
+                  <i
+                    class="fas fa-file-alt"
+                    *ngIf="!att.fileType?.startsWith('image/')"
+                  ></i>
+                  <i
+                    class="fas fa-file-pdf"
+                    *ngIf="att.fileType === 'application/pdf'"
+                  ></i>
+                  <i
+                    class="fas fa-file-word"
+                    *ngIf="att.fileType?.includes('word')"
+                  ></i>
+                  <i
+                    class="fas fa-file-excel"
+                    *ngIf="
+                      att.fileType?.includes('excel') ||
+                      att.fileType?.includes('spreadsheet')
+                    "
+                  ></i>
+                </div>
+                <div class="preview" *ngIf="isImageAttachment(att)">
+                  <img
+                    *ngIf="getAttachmentImageUrl(att)"
+                    [src]="getAttachmentImageUrl(att)"
+                    alt="{{ att.fileName }}"
+                    (error)="onPreviewError($event)"
+                    (click)="$event.stopPropagation()"
+                    style="
+                      width: 120px;
+                      height: 120px;
+                      object-fit: cover;
+                      border-radius: 4px;
+                      cursor: pointer;
+                    "
+                    [attr.loading]="'lazy'"
+                    [attr.decoding]="'async'"
+                  />
+                </div>
+                <div class="meta">
+                  <div class="title">
+                    {{ att.title || att.fileName || "Attachment" }}
+                  </div>
+                  <div class="sub">{{ att.createdDate | date : "medium" }}</div>
+                  <div class="type-badge support-document">
+                    Support Document
+                  </div>
+                </div>
+              </div>
+              <div
+                class="attachment-actions"
+                (click)="$event.stopPropagation()"
+              >
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="downloadAttachment(att)"
+                  type="button"
+                >
+                  <i class="fas fa-download"></i> Download
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  *ngIf="canEditAgroprocessor()"
+                  (click)="deleteAttachment(att)"
+                >
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </div>
+            </div>
+          </div>
+          <ng-template #noDocuments>
+            <div class="empty-state">
+              <i class="fas fa-folder-open"></i>
+              <p>No support documents yet.</p>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Certificates Tab Content -->
+        <div
+          class="attachment-tab-content"
+          *ngIf="activeAttachmentTab === 'certificates'"
+        >
+          <div
+            class="attachments-grid"
+            *ngIf="
+              getAttachmentsByType('CERTIFICATE').length > 0;
+              else noCertificates
+            "
+          >
+            <div
+              class="attachment-card"
+              *ngFor="
+                let att of getAttachmentsByType('CERTIFICATE');
+                trackBy: trackByAttachmentUuid
+              "
+              (click)="openPreview(att)"
+              style="cursor: pointer"
+            >
+              <div class="attachment-head">
+                <div class="attachment-icon">
+                  <i class="fas fa-certificate" style="color: #ffc107"></i>
+                </div>
+                <div class="preview" *ngIf="isImageAttachment(att)">
+                  <img
+                    *ngIf="getAttachmentImageUrl(att)"
+                    [src]="getAttachmentImageUrl(att)"
+                    alt="{{ att.fileName }}"
+                    (error)="onPreviewError($event)"
+                    (click)="$event.stopPropagation()"
+                    style="
+                      width: 120px;
+                      height: 120px;
+                      object-fit: cover;
+                      border-radius: 4px;
+                      cursor: pointer;
+                    "
+                    [attr.loading]="'lazy'"
+                    [attr.decoding]="'async'"
+                  />
+                </div>
+                <div class="meta">
+                  <div class="title">
+                    {{ att.title || att.fileName || "Certificate" }}
+                  </div>
+                  <div class="sub">{{ att.createdDate | date : "medium" }}</div>
+                  <div class="type-badge certificate">Certificate</div>
+                </div>
+              </div>
+              <div
+                class="attachment-actions"
+                (click)="$event.stopPropagation()"
+              >
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="downloadAttachment(att)"
+                  type="button"
+                >
+                  <i class="fas fa-download"></i> Download
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  *ngIf="canEditAgroprocessor()"
+                  (click)="deleteAttachment(att)"
+                >
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </div>
+            </div>
+          </div>
+          <ng-template #noCertificates>
+            <div class="empty-state">
+              <i class="fas fa-certificate"></i>
+              <p>No certificates yet.</p>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comments -->
+  <section class="comments-section" *ngIf="agroprocessor.comments">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-comment"></i></div>
+          Comments
+        </h3>
+      </div>
+      <div class="detail-content">
+        <p class="comments-text">{{ agroprocessor.comments }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Agroprocessor Image (Moved to Attachments Section) ========== -->
+  <div class="cols-2-grid">
+    <!-- Approval History -->
+    <section
+      class="approval-history"
+      *ngIf="
+        agroprocessor.reviewedBy ||
+        agroprocessor.reviewComments ||
+        agroprocessor.rejectionReason ||
+        agroprocessor.revisionRequirements ||
+        agroprocessor.reviewedAt
+      "
+    >
+      <div class="detail-section">
+        <div class="section-header">
+          <h3>
+            <div class="section-header-icon">
+              <i class="fas fa-clipboard-check"></i>
+            </div>
+            Approval History
+          </h3>
+        </div>
+        <div class="detail-content">
+          <div class="detail-row" *ngIf="agroprocessor.reviewedBy">
+            <label><i class="fas fa-user"></i> Reviewed By:</label>
+            <span>{{ agroprocessor.reviewedBy }}</span>
+          </div>
+          <div class="detail-row" *ngIf="agroprocessor.reviewedAt">
+            <label><i class="fas fa-calendar"></i> Reviewed At:</label>
+            <span>{{ agroprocessor.reviewedAt | date : "medium" }}</span>
+          </div>
+          <div class="detail-row" *ngIf="agroprocessor.reviewComments">
+            <label><i class="fas fa-comment"></i> Approval Comments:</label>
+            <span class="review-text">{{ agroprocessor.reviewComments }}</span>
+          </div>
+          <div class="detail-row" *ngIf="agroprocessor.rejectionReason">
+            <label
+              ><i class="fas fa-exclamation-triangle"></i> Rejection
+              Reason:</label
+            >
+            <span class="review-text rejection-text">{{
+              agroprocessor.rejectionReason
+            }}</span>
+          </div>
+          <div class="detail-row" *ngIf="agroprocessor.revisionRequirements">
+            <label><i class="fas fa-edit"></i> Revision Requirements:</label>
+            <span class="review-text revision-text">{{
+              agroprocessor.revisionRequirements
+            }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- System info + actions -->
+    <section class="system-info">
+      <div class="detail-section">
+        <div class="section-header">
+          <h3>
+            <div class="section-header-icon"><i class="fas fa-clock"></i></div>
+            System Information
+          </h3>
+        </div>
+        <div class="detail-content">
+          <div class="detail-row" *ngIf="agroprocessor.createdBy">
+            <label>Created By:</label><span>{{ agroprocessor.createdBy }}</span>
+          </div>
+          <div class="detail-row">
+            <label>Created:</label
+            ><span>{{ agroprocessor.createdDate | date : "medium" }}</span>
+          </div>
+          <div class="detail-row">
+            <label>Last Updated:</label
+            ><span>{{ agroprocessor.updatedAt | date : "medium" }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="agro-actions-section">
+    <div
+      class="agro-action-buttons form-actions"
+      style="display: flex; gap: 8px"
+    >
+      <a
+        *ngIf="canEditAgroprocessor() && agroprocessor?.uuid"
+        [routerLink]="['/agroprocessors/edit', agroprocessor.uuid]"
+        class="btn btn-primary"
+      >
+        <i class="fas fa-edit"></i> Edit Agroprocessor
+      </a>
+      <button
+        *ngIf="canDeleteAgroprocessor()"
+        class="btn btn-danger"
+        (click)="deleteAgroprocessor()"
+      >
+        <i class="fas fa-trash"></i> Delete Agroprocessor
+      </button>
+      <button
+        *ngIf="canEditAgroprocessor()"
+        class="btn btn-secondary"
+        (click)="updateStatus()"
+      >
+        <i class="fas fa-toggle-on"></i>
+        {{ agroprocessor.status === "active" ? "Deactivate" : "Activate" }}
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Loading / Error -->
+<div class="loading-container" *ngIf="loading">
+  <div class="spinner"></div>
+  <p>Loading agroprocessor details...</p>
+</div>
+<div class="error-container" *ngIf="error && !loading">
+  <div class="error-content">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h4>Error Loading Agroprocessor</h4>
+    <p>{{ error }}</p>
+    <button class="btn btn-primary" (click)="ngOnInit()">
+      <i class="fas fa-redo"></i> Retry
+    </button>
+  </div>
+</div>
+
+<!-- ===== Map Picker Overlay ===== -->
+<div class="map-overlay" *ngIf="isPickingLocation">
+  <div class="overlay-backdrop" (click)="cancelLocationPicker()"></div>
+  <div class="overlay-panel">
+    <div class="overlay-header">
+      <h3><i class="fas fa-map-pin"></i> Choose Location</h3>
+      <button
+        class="icon-btn"
+        (click)="cancelLocationPicker()"
+        aria-label="Close"
+      >
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="overlay-body">
+      <div class="picker-toolbar">
+        <input
+          id="placeSearch"
+          type="text"
+          class="place-input"
+          placeholder="Search place or address"
+        />
+        <div class="toolbar-actions">
+          <button class="btn btn-sm btn-secondary" (click)="toggleMapType()">
+            <i class="fas fa-layer-group"></i>
+            {{ currentMapType === "satellite" ? "Satellite" : "Road" }}
+          </button>
+          <button
+            class="btn btn-sm btn-secondary"
+            (click)="useCurrentLocation()"
+          >
+            <i class="fas fa-location-arrow"></i> Use My Location
+          </button>
+        </div>
+      </div>
+      <div id="mapPicker" class="map-picker"></div>
+    </div>
+    <div class="overlay-footer">
+      <button class="btn btn-secondary" (click)="cancelLocationPicker()">
+        Cancel
+      </button>
+      <button class="btn btn-primary" (click)="saveLocationFromPicker()">
+        Save Location
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Modal -->
+<div
+  class="preview-modal"
+  *ngIf="showPreviewModal && selectedAttachment"
+  (click)="closePreview()"
+>
+  <div class="preview-modal-content" (click)="$event.stopPropagation()">
+    <div class="preview-modal-header">
+      <h3>
+        {{
+          selectedAttachment.title ||
+            selectedAttachment.fileName ||
+            "Attachment Preview"
+        }}
+      </h3>
+      <button class="btn-close" (click)="closePreview()" title="Close">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="preview-modal-body">
+      <!-- Image Preview -->
+      <div
+        *ngIf="isImageAttachment(selectedAttachment)"
+        class="image-preview-container"
+      >
+        <img
+          [src]="getPreviewImageUrl(selectedAttachment)"
+          [alt]="selectedAttachment.fileName"
+          (error)="onPreviewError($event)"
+          class="preview-image-full"
+        />
+      </div>
+
+      <!-- PDF Preview -->
+      <div
+        *ngIf="selectedAttachment.fileType === 'application/pdf'"
+        class="pdf-preview-container"
+      >
+        <iframe
+          *ngIf="getPreviewImageUrl(selectedAttachment)"
+          [src]="getPreviewImageUrl(selectedAttachment)"
+          class="pdf-preview-iframe"
+          [title]="selectedAttachment.fileName"
+        ></iframe>
+        <div
+          class="pdf-fallback"
+          *ngIf="!getPreviewImageUrl(selectedAttachment)"
+        >
+          <div class="preview-placeholder">
+            <i
+              class="fas fa-file-pdf"
+              style="font-size: 64px; color: #dc3545; margin-bottom: 16px"
+            ></i>
+            <p>PDF Preview</p>
+            <p class="preview-filename">{{ selectedAttachment.fileName }}</p>
+            <a
+              class="btn btn-primary"
+              [href]="
+                selectedAttachment.url ||
+                selectedAttachment.downloadUrl ||
+                getAttachmentPreviewUrl(selectedAttachment)
+              "
+              target="_blank"
+              download
+            >
+              <i class="fas fa-download"></i> Download PDF
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Document Preview (Word, Excel, etc.) -->
+      <div
+        *ngIf="
+          selectedAttachment.fileType &&
+          !selectedAttachment.fileType.startsWith('image/') &&
+          selectedAttachment.fileType !== 'application/pdf' &&
+          !isImageAttachment(selectedAttachment)
+        "
+        class="document-preview-container"
+      >
+        <div class="preview-placeholder">
+          <i
+            class="fas fa-file-alt"
+            style="font-size: 64px; color: #6c757d; margin-bottom: 16px"
+          ></i>
+          <p>Document Preview</p>
+          <p class="preview-filename">{{ selectedAttachment.fileName }}</p>
+          <p class="preview-filetype">{{ selectedAttachment.fileType }}</p>
+          <a
+            class="btn btn-primary"
+            [href]="
+              selectedAttachment.url ||
+              selectedAttachment.downloadUrl ||
+              getAttachmentPreviewUrl(selectedAttachment)
+            "
+            target="_blank"
+            download
+          >
+            <i class="fas fa-download"></i> Download Document
+          </a>
+        </div>
+      </div>
+
+      <!-- Fallback for unknown types -->
+      <div
+        *ngIf="
+          !selectedAttachment.fileType ||
+          (!isImageAttachment(selectedAttachment) &&
+            selectedAttachment.fileType !== 'application/pdf' &&
+            !selectedAttachment.fileType.includes('word') &&
+            !selectedAttachment.fileType.includes('excel'))
+        "
+        class="generic-preview-container"
+      >
+        <div class="preview-placeholder">
+          <i
+            class="fas fa-file"
+            style="font-size: 64px; color: #6c757d; margin-bottom: 16px"
+          ></i>
+          <p>File Preview</p>
+          <p class="preview-filename">{{ selectedAttachment.fileName }}</p>
+          <a
+            class="btn btn-primary"
+            [href]="
+              selectedAttachment.url ||
+              selectedAttachment.downloadUrl ||
+              getAttachmentPreviewUrl(selectedAttachment)
+            "
+            target="_blank"
+            download
+          >
+            <i class="fas fa-download"></i> Download File
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="preview-modal-footer">
+      <div class="preview-meta">
+        <span *ngIf="selectedAttachment.createdDate">
+          <i class="fas fa-calendar"></i>
+          {{ selectedAttachment.createdDate | date : "medium" }}
+        </span>
+        <span
+          *ngIf="selectedAttachment.attachmentType"
+          class="type-badge-preview"
+          [class.image]="selectedAttachment.attachmentType === 'IMAGE'"
+          [class.certificate]="
+            selectedAttachment.attachmentType === 'CERTIFICATE'
+          "
+          [class.support-document]="
+            selectedAttachment.attachmentType === 'SUPPORT_DOCUMENT'
+          "
+        >
+          {{
+            selectedAttachment.attachmentType === "IMAGE"
+              ? "Image"
+              : selectedAttachment.attachmentType === "CERTIFICATE"
+              ? "Certificate"
+              : "Support Document"
+          }}
+        </span>
+      </div>
+      <div class="preview-actions">
+        <button
+          class="btn btn-secondary"
+          (click)="downloadAttachment(selectedAttachment)"
+          type="button"
+        >
+          <i class="fas fa-download"></i> Download
+        </button>
+        <button class="btn btn-secondary" (click)="closePreview()">
+          <i class="fas fa-times"></i> Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Optional additional products component -->
+<app-agroprocessor-products
+  *ngIf="agroprocessor?.uuid"
+  [agroprocessorUuid]="agroprocessor.uuid"
+  [readonly]="!canEditAgroprocessor()"
+>
+</app-agroprocessor-products>

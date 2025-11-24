@@ -1,0 +1,1039 @@
+<div class="dashboard-content-container" *ngIf="copRecord">
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>
+        {{ copRecord.commodity?.name }} –
+        {{
+          copRecord.district?.name ||
+            copRecord.districtName ||
+            copRecord.district
+        }}
+      </h1>
+      <p class="page-subtitle">Cost of Production Details</p>
+    </div>
+    <div class="header-actions">
+      <a
+        [routerLink]="['/cost-of-production/edit', copRecord.uuid]"
+        class="btn btn-primary"
+      >
+        <i class="fas fa-edit"></i> Edit
+      </a>
+      <a [routerLink]="['/cost-of-production/edit']" class="btn btn-success">
+        <i class="fas fa-plus"></i> New
+      </a>
+      <a
+        [routerLink]="['/cost-of-production/summary', copRecord.uuid]"
+        class="btn btn-info"
+      >
+        <i class="fas fa-list"></i> Summary
+      </a>
+      <a [routerLink]="['/cost-of-production/list']" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to List
+      </a>
+    </div>
+  </div>
+
+  <!-- ========== Approval Status Banner ========== -->
+  <div
+    class="approval-status-banner"
+    *ngIf="copRecord"
+    [class.status-approved]="copRecord.approvalStatus === 'approved'"
+    [class.status-pending]="!copRecord.approvalStatus || copRecord.approvalStatus === 'pending'"
+    [class.status-rejected]="copRecord.approvalStatus === 'rejected'"
+    [class.status-revision]="copRecord.approvalStatus === 'revision_requested'"
+  >
+    <div class="banner-content">
+      <div class="banner-icon">
+        <i
+          class="fas"
+          [class.fa-check-circle]="copRecord.approvalStatus === 'approved'"
+          [class.fa-clock]="!copRecord.approvalStatus || copRecord.approvalStatus === 'pending'"
+          [class.fa-times-circle]="copRecord.approvalStatus === 'rejected'"
+          [class.fa-edit]="copRecord.approvalStatus === 'revision_requested'"
+        ></i>
+      </div>
+      <div class="banner-text">
+        <div class="banner-title">
+          {{ getApprovalStatusTitle() }}
+        </div>
+        <div class="banner-description">
+          {{ getApprovalStatusDescription() }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="details-grid">
+    <!-- Production Information -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-seedling"></i></div>
+          Production Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Name:</label>
+          <span><strong>{{ copRecord.name || "—" }}</strong></span>
+        </div>
+        <div class="detail-row">
+          <label>Cost of Production Type:</label>
+          <span>{{ $any(copRecord).copType || "—" | titlecase }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Commodity:</label> <span>{{ copRecord.commodity?.name }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Commodity Details:</label>
+          <span>{{ copRecord.commodity?.subcategory }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Date:</label>
+          <span>{{ copRecord.testDate | date : "mediumDate" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Season:</label>
+          <span
+            class="season-badge"
+            [class]="'season-' + (copRecord.season || '' | lowercase)"
+          >
+            {{ copRecord.season || "—" }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Production System:</label>
+          <span
+            class="system-badge"
+            [class]="'system-' + (copRecord.productionSystem || '' | lowercase)"
+          >
+            {{ copRecord.productionSystem || "—" }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Production Area Category:</label>
+          <span>{{ copRecord.farmSizeCategory || "—" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>District:</label> <span>{{ copRecord.district }}</span>
+        </div>
+
+        <div class="detail-row">
+          <label>Status:</label>
+          <span
+            class="badge"
+            [class.badge-success]="(copRecord.status || '').toLowerCase() === 'active'"
+            [class.badge-warning]="(copRecord.status || '').toLowerCase() === 'pending' || (copRecord.status || '').toLowerCase() === 'draft'"
+            [class.badge-danger]="(copRecord.status || '').toLowerCase() === 'inactive'"
+          >
+            <div class="badge-dot"></div>
+            {{ copRecord.status | titlecase }}
+          </span>
+        </div>
+
+        <div class="detail-row">
+          <label>Approval Status:</label>
+          <span
+            class="badge approval-status-badge"
+            [class.badge-approved]="copRecord.approvalStatus === 'approved'"
+            [class.badge-pending]="!copRecord.approvalStatus || copRecord.approvalStatus === 'pending'"
+            [class.badge-rejected]="copRecord.approvalStatus === 'rejected'"
+            [class.badge-revision]="
+              copRecord.approvalStatus === 'revision_requested'
+            "
+          >
+            <div class="badge-dot"></div>
+            <i
+              class="fas"
+              [class.fa-check-circle]="
+                copRecord.approvalStatus === 'approved'
+              "
+              [class.fa-clock]="!copRecord.approvalStatus || copRecord.approvalStatus === 'pending'"
+              [class.fa-times-circle]="
+                copRecord.approvalStatus === 'rejected'
+              "
+              [class.fa-edit]="
+                copRecord.approvalStatus === 'revision_requested'
+              "
+            ></i>
+            {{
+              copRecord.approvalStatus === "revision_requested"
+                ? "Revision Requested"
+                : (copRecord.approvalStatus | titlecase) || "Pending"
+            }}
+          </span>
+        </div>
+      </div>
+      <div
+        class="approval-actions"
+        *ngIf="canApprove() && copRecord && (!copRecord.approvalStatus || copRecord.approvalStatus === 'pending' || copRecord.approvalStatus === 'revision_requested')"
+      >
+        <button
+          class="btn btn-sm btn-success"
+          (click)="approveCop()"
+          title="Approve this Cost of Production record"
+        >
+          <i class="fas fa-check"></i> Approve
+        </button>
+        <button
+          class="btn btn-sm btn-warning"
+          (click)="requestRevision()"
+          title="Request revision for this Cost of Production record"
+        >
+          <i class="fas fa-edit"></i> Request Revision
+        </button>
+        <button
+          class="btn btn-sm btn-danger"
+          (click)="rejectCop()"
+          title="Reject this Cost of Production record"
+        >
+          <i class="fas fa-times"></i> Reject
+        </button>
+      </div>
+    </div>
+
+    <!-- Production Metrics -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-chart-bar"></i>
+          </div>
+          Production Metrics
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Production Area:</label>
+          <span class="size-highlight"
+            >{{ copRecord.farmSize || 0 }}
+            {{ copRecord.farmSizeUnit || "" }}</span
+          >
+        </div>
+        <div class="detail-row">
+          <label>Total Production:</label>
+          <span class="production-highlight">
+            {{ copRecord.totalProduction | number }}
+            {{ copRecord.productionUnit || copRecord.unit?.name || "" }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Yield per Acre:</label>
+          <span class="yield-highlight">
+            {{ copRecord.yieldPerAcre || 0 | number : "1.1-1" }}
+            {{ copRecord.productionUnit || copRecord.unit?.name || "" }}/acre
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cost Breakdown -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-dollar-sign"></i>
+          </div>
+          Cost Breakdown
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Variable Costs:</label>
+          <span class="cost-variable"
+            >BZD
+            {{ copRecord.totalVariableCosts || 0 | number : "1.2-2" }}</span
+          >
+        </div>
+        <div class="detail-row">
+          <label>Fixed Costs:</label>
+          <span class="cost-fixed"
+            >BZD {{ copRecord.totalFixedCosts || 0 | number : "1.2-2" }}</span
+          >
+        </div>
+        <div class="detail-row total-cost">
+          <label>Total Costs:</label>
+          <span class="cost-total"
+            >BZD
+            {{
+              copRecord.totalCosts ||
+                (copRecord.totalVariableCosts || 0) +
+                  (copRecord.totalFixedCosts || 0) | number : "1.2-2"
+            }}</span
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXECUTIVE SUMMARY + TABLES -->
+  <div class="details-grid">
+    <div class="executive-summary">
+      <div class="summary-card total">
+        <h4>Total Cost</h4>
+        <p>BZD {{ copRecord.totalCosts || 0 | number : "1.2-2" }}</p>
+      </div>
+      <div class="summary-card variable">
+        <h4>Variable Costs</h4>
+        <p>BZD {{ copRecord.totalVariableCosts || 0 | number : "1.2-2" }}</p>
+      </div>
+      <div class="summary-card fixed">
+        <h4>Fixed Costs</h4>
+        <p>BZD {{ copRecord.totalFixedCosts || 0 | number : "1.2-2" }}</p>
+      </div>
+      <div class="summary-card key-input" *ngIf="getTopInput() as top">
+        <h4>Top Input</h4>
+        <p>
+          {{ top.name }}<br />
+          <small>BZD {{ top.total | number : "1.2-2" }}</small>
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="details-grid">
+    <!-- INPUTS SECTION HEADER -->
+    <div class="detail-section full-width" style="margin-bottom: 0; padding-bottom: 0;">
+      <div class="section-header flex-between" style="border-bottom: none;">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-list"></i></div>
+          Production Inputs
+        </h3>
+        <button
+          class="btn btn-primary"
+          *ngIf="canEditCOP()"
+          (click)="addInput()"
+        >
+          <i class="fas fa-plus"></i> Add Input
+        </button>
+      </div>
+    </div>
+    
+    <!-- VARIABLE COSTS TABLE -->
+    <div class="detail-section full-width">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-random"></i></div>
+          Variable Costs
+        </h3>
+      </div>
+      <div class="section-body">
+        <table class="cost-table">
+          <thead>
+            <tr>
+              <th>Input</th>
+              <th>Quantity</th>
+              <th>Dosage</th>
+              <th>Unit Cost (BZD)</th>
+              <th>Frequency</th>
+              <th>Total (BZD)</th>
+              <th>Date</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let input of copRecord?.inputDetails">
+              <tr
+                *ngIf="
+                  ($any(input).costType || '').toUpperCase() === 'VARIABLE'
+                "
+              >
+                <td>
+                  {{
+                    $any(input).agriInput?.name ||
+                      $any(input).agriInputName ||
+                      "—"
+                  }}
+                </td>
+                <td>
+                  {{ $any(input).quantity }} {{ $any(input).unit?.name || "" }}
+                </td>
+
+                <!-- Combined Dosage Column -->
+                <td>
+                  <ng-container *ngIf="$any(input).dosage; else noDosage">
+                    {{ $any(input).dosage }}
+                    {{ $any(input).dosageUnit?.name || "" }}
+                  </ng-container>
+                  <ng-template #noDosage>—</ng-template>
+                </td>
+
+                <td>{{ $any(input).unitCost | number : "1.2-2" }}</td>
+                <td>
+                  {{ $any(input).frequency || 1 }}×
+                  {{ formatLabel($any(input).frequencyUnit || "") }}
+                </td>
+                <td>
+                  {{
+                    ($any(input).quantity || 0) *
+                      ($any(input).unitCost || 0) *
+                      ($any(input).frequency || 1) | number : "1.2-2"
+                  }}
+                </td>
+                <td>{{ $any(input).applicationDate | date : "mediumDate" }}</td>
+                <td>{{ $any(input).notes || "—" }}</td>
+                <td class="table-actions">
+                  <button
+                    class="btn btn-sm btn-outline-primary"
+                    (click)="editInput(input)"
+                    *ngIf="canEditCOP()"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="cloneInput(input)"
+                    *ngIf="canEditCOP()"
+                  >
+                    <i class="fas fa-copy"></i> Clone
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    (click)="confirmDeleteInput(input)"
+                    *ngIf="canEditCOP()"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="5" class="text-right">
+                <strong>Total Variable Cost</strong>
+              </td>
+              <td colspan="4" class="text-right">
+                <strong
+                  >BZD
+                  {{ copRecord.totalVariableCosts | number : "1.2-2" }}</strong
+                >
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- FIXED COSTS TABLE -->
+    <div class="detail-section full-width">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-cogs"></i></div>
+          Fixed Costs
+        </h3>
+      </div>
+      <div class="section-body">
+        <table class="cost-table">
+          <thead>
+            <tr>
+              <th>Input</th>
+              <th>Quantity</th>
+              <th>Dosage</th>
+              <th>Unit Cost (BZD)</th>
+              <th>Frequency</th>
+              <th>Total (BZD)</th>
+              <th>Date</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let input of copRecord?.inputDetails">
+              <tr
+                *ngIf="
+                  ($any(input).costType || '').toUpperCase() === 'FIXED'
+                "
+              >
+                <td>
+                  {{
+                    $any(input).agriInput?.name ||
+                      $any(input).agriInputName ||
+                      "—"
+                  }}
+                </td>
+                <td>
+                  {{ $any(input).quantity }} {{ $any(input).unit?.name || "" }}
+                </td>
+
+                <!-- Combined Dosage Column -->
+                <td>
+                  <ng-container *ngIf="$any(input).dosage; else noDosage">
+                    {{ $any(input).dosage }}
+                    {{ $any(input).dosageUnit?.name || "" }}
+                  </ng-container>
+                  <ng-template #noDosage>—</ng-template>
+                </td>
+
+                <td>{{ $any(input).unitCost | number : "1.2-2" }}</td>
+                <td>
+                  {{ $any(input).frequency || 1 }}×
+                  {{ formatLabel($any(input).frequencyUnit || "") }}
+                </td>
+                <td>
+                  {{
+                    ($any(input).quantity || 0) *
+                      ($any(input).unitCost || 0) *
+                      ($any(input).frequency || 1) | number : "1.2-2"
+                  }}
+                </td>
+                <td>{{ $any(input).applicationDate | date : "mediumDate" }}</td>
+                <td>{{ $any(input).notes || "—" }}</td>
+                <td class="table-actions">
+                  <button
+                    class="btn btn-sm btn-outline-primary"
+                    (click)="editInput(input)"
+                    *ngIf="canEditCOP()"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="cloneInput(input)"
+                    *ngIf="canEditCOP()"
+                  >
+                    <i class="fas fa-copy"></i> Clone
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    (click)="confirmDeleteInput(input)"
+                    *ngIf="canEditCOP()"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="5" class="text-right">
+                <strong>Total Fixed Cost</strong>
+              </td>
+              <td colspan="4" class="text-right">
+                <strong
+                  >BZD
+                  {{ copRecord.totalFixedCosts | number : "1.2-2" }}</strong
+                >
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="details-grid">
+    <div class="details-grid double">
+      <!-- VARIABLE COST CHART -->
+      <div class="detail-section">
+        <div class="section-header">
+          <h3>
+            <div class="section-header-icon">
+              <i class="fas fa-chart-bar"></i>
+            </div>
+            Variable Cost Distribution (BZD)
+          </h3>
+          <button class="chart-fullscreen-btn" (click)="openFullscreen('variable')" title="View in fullscreen">
+            <i class="fas fa-expand"></i>
+          </button>
+        </div>
+        <div class="section-body chart-container">
+          <canvas id="variableCostChart"></canvas>
+        </div>
+      </div>
+
+      <!-- FIXED COST CHART -->
+      <div class="detail-section">
+        <div class="section-header">
+          <h3>
+            <div class="section-header-icon">
+              <i class="fas fa-chart-bar"></i>
+            </div>
+            Fixed Cost Distribution (BZD)
+          </h3>
+          <button class="chart-fullscreen-btn" (click)="openFullscreen('fixed')" title="View in fullscreen">
+            <i class="fas fa-expand"></i>
+          </button>
+        </div>
+        <div class="section-body chart-container">
+          <canvas id="fixedCostChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="details-grid">
+    <!-- NOTES -->
+    <div class="detail-section full-width">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-comment"></i></div>
+          Notes
+        </h3>
+      </div>
+      <div class="section-body">
+        <p>{{ copRecord.notes || "No additional notes provided." }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOCATION / VALIDATION / SYSTEM INFO -->
+  <div class="details-grid triple">
+    <!-- Location -->
+    <!-- LOCATION SECTION -->
+    <!-- LOCATION CARD (Agroprocessor-style) -->
+    <div class="detail-section">
+      <div class="section-header flex-between">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-map-marker-alt"></i>
+          </div>
+          Location
+        </h3>
+        <button class="btn btn-sm btn-outline-light" (click)="openMapModal()">
+          <i class="fas fa-map-pin"></i> Edit on Map
+        </button>
+      </div>
+
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Address:</label>
+          <span>{{ copRecord.farmAddress || "—" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>District:</label>
+          <span>{{
+            copRecord.district || copRecord.districtName || "—"
+          }}</span>
+          <!--          <span> {{ copRecord.district }}</span>-->
+        </div>
+        <div class="detail-row">
+          <label>Coordinates:</label>
+          <span *ngIf="safeCoords as c"
+            >{{ c.latitude | number : "1.6-6" }},
+            {{ c.longitude | number : "1.6-6" }}</span
+          >
+          <span *ngIf="!safeCoords">Not set</span>
+        </div>
+
+        <div id="copMapPreview" class="map-preview"></div>
+
+        <div class="button-row mt-2">
+          <a
+            *ngIf="safeCoords"
+            class="btn btn-sm btn-primary"
+            [href]="
+              'https://www.google.com/maps?q=' +
+              safeCoords.latitude +
+              ',' +
+              safeCoords.longitude
+            "
+            target="_blank"
+          >
+            <i class="fas fa-external-link-alt"></i> View in Google Maps
+          </a>
+          <button class="btn btn-sm btn-secondary" (click)="toggleMapType()">
+            <i class="fas fa-layer-group"></i>
+            {{ currentMapType === "roadmap" ? "Satellite" : "Road" }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP MODAL -->
+    <div class="modal-backdrop" *ngIf="showMapModal">
+      <div class="modal-panel large">
+        <div class="modal-header">
+          <h3>
+            <div class="section-header-icon">
+              <i class="fas fa-map-marked-alt"></i>
+            </div>
+            Choose Location
+          </h3>
+          <button class="btn btn-close" (click)="closeMapModal()">×</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="map-toolbar">
+            <input
+              id="mapSearchInput"
+              class="form-control"
+              placeholder="Search place or address"
+            />
+            <div class="map-toolbar-buttons">
+              <button
+                class="btn btn-sm btn-outline-dark"
+                (click)="toggleMapType()"
+              >
+                <i class="fas fa-layer-group"></i>
+                {{ currentMapType === "roadmap" ? "Satellite" : "Road" }}
+              </button>
+              <button
+                class="btn btn-sm btn-outline-dark"
+                (click)="useMyLocation()"
+              >
+                <i class="fas fa-location-arrow"></i> Use My Location
+              </button>
+            </div>
+          </div>
+
+          <div id="copEditMap" class="map-edit"></div>
+          <div class="coords-display">
+            <span
+              ><strong>Latitude:</strong>
+              {{ selectedLat | number : "1.6-6" }}</span
+            >
+            <span
+              ><strong>Longitude:</strong>
+              {{ selectedLng | number : "1.6-6" }}</span
+            >
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-outline-secondary" (click)="closeMapModal()">
+            Cancel
+          </button>
+          <button class="btn btn-primary" (click)="saveMapLocation()">
+            Save Location
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!--    &lt;!&ndash; MAP MODAL &ndash;&gt;
+        <div class="modal-backdrop" *ngIf="showMapModal">
+          <div class="modal-panel large">
+            <div class="modal-header">
+              <h3><i class="fas fa-map-marked-alt"></i> Select Farm Location</h3>
+            </div>
+            <div class="modal-body">
+              <div id="copEditMap" style="width:100%;height:400px;border-radius:8px;"></div>
+              <div class="coords-display">
+                <span><strong>Latitude:</strong> {{ selectedLat | number:'1.5-5' }}</span>
+                <span><strong>Longitude:</strong> {{ selectedLng | number:'1.5-5' }}</span>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-outline-secondary" (click)="closeMapModal()">Cancel</button>
+              <button class="btn btn-primary" (click)="saveMapLocation()">Save Location</button>
+            </div>
+          </div>
+        </div>-->
+
+    <!-- System Information -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3><div class="section-header-icon"><i class="fas fa-clock"></i></div> System Information</h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row" *ngIf="copRecord.createdDate || copRecord.createdAt">
+          <label>Created:</label>
+          <span>{{ (copRecord.createdDate || copRecord.createdAt) | date:'medium' }}</span>
+        </div>
+        <div class="detail-row" *ngIf="copRecord.createdBy">
+          <label>Created By:</label>
+          <span>{{ copRecord.createdBy }}</span>
+        </div>
+        <div class="detail-row" *ngIf="copRecord.updatedAt || copRecord.updatedDate || copRecord.editedDate">
+          <label>Last Updated:</label>
+          <span>{{ (copRecord.updatedAt || copRecord.updatedDate || copRecord.editedDate) | date:'medium' }}</span>
+        </div>
+        <div class="detail-row" *ngIf="copRecord.editedBy || copRecord.updatedBy">
+          <label>Last Edited By:</label>
+          <span>{{ copRecord.editedBy || copRecord.updatedBy }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Status:</label>
+          <span class="badge"
+                [ngClass]="{
+                  'badge-success': copRecord.status?.toLowerCase() === 'active',
+                  'badge-secondary': copRecord.status?.toLowerCase() === 'inactive'
+                }">
+            {{ copRecord.status | uppercase }}
+          </span>
+        </div>
+        <div class="detail-row" *ngIf="!copRecord.createdDate && !copRecord.createdAt && !copRecord.updatedAt && !copRecord.updatedDate && !copRecord.editedDate && !copRecord.createdBy && !copRecord.editedBy && !copRecord.updatedBy">
+          <span style="color: var(--text-muted); font-style: italic;">System information not available</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approval History -->
+  <section
+    class="approval-history"
+    *ngIf="
+      copRecord.reviewedBy ||
+      copRecord.reviewComments ||
+      copRecord.rejectionReason ||
+      copRecord.revisionRequirements ||
+      copRecord.reviewedAt
+    "
+  >
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-clipboard-check"></i>
+          </div>
+          Approval History
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row" *ngIf="copRecord.reviewedBy">
+          <label><i class="fas fa-user"></i> Reviewed By:</label>
+          <span>{{ copRecord.reviewedBy }}</span>
+        </div>
+        <div class="detail-row" *ngIf="copRecord.reviewedAt">
+          <label><i class="fas fa-calendar"></i> Reviewed At:</label>
+          <span>{{ copRecord.reviewedAt | date : "medium" }}</span>
+        </div>
+        <div class="detail-row" *ngIf="copRecord.reviewComments">
+          <label><i class="fas fa-comment"></i> Approval Comments:</label>
+          <span class="review-text">{{ copRecord.reviewComments }}</span>
+        </div>
+        <div class="detail-row" *ngIf="copRecord.rejectionReason">
+          <label
+            ><i class="fas fa-exclamation-triangle"></i> Rejection
+            Reason:</label
+          >
+          <span class="review-text rejection-text">{{
+            copRecord.rejectionReason
+          }}</span>
+        </div>
+        <div class="detail-row" *ngIf="copRecord.revisionRequirements">
+          <label><i class="fas fa-edit"></i> Revision Requirements:</label>
+          <span class="review-text revision-text">{{
+            copRecord.revisionRequirements
+          }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="actions-section ">
+    <!-- FOOTER ACTIONS -->
+    <div class="action-buttons form-actions">
+      <button class="btn btn-primary" (click)="edit()">
+        <i class="fas fa-edit"></i> Edit Record
+      </button>
+      <button class="btn btn-danger" (click)="deleteRecord()">
+        <i class="fas fa-trash"></i> Delete Record
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- ADD / EDIT INPUT MODAL -->
+<div class="modal-backdrop" *ngIf="showAddInputModal || isEditDetailOpen">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>
+        <i class="fas fa-plus-circle"></i>
+        {{
+          isEditingInput ? "Edit Agricultural Input" : "Add Agricultural Input"
+        }}
+      </h3>
+    </div>
+
+    <form
+      *ngIf="addInputForm"
+      [formGroup]="addInputForm"
+      (ngSubmit)="submitInput()"
+      class="modal-body"
+    >
+      <!-- Search ASA Registry -->
+      <div class="ai-combobox">
+        <input
+          #aiSearch
+          class="form-control ai-input"
+          [value]="aiSearchTerm"
+          (focus)="openAiCombo()"
+          (blur)="onAiInputBlur()"
+          (input)="onAiSearchChange(aiSearch.value)"
+          (keydown)="onAiKeydown($event)"
+          autocomplete="off"
+          placeholder="Search ASA registry…"
+        />
+        <input type="hidden" formControlName="agriInputUuid" />
+        <div class="ai-results" *ngIf="aiResultsOpen">
+          <div class="ai-empty" *ngIf="aiIsLoading">Loading…</div>
+          <div class="ai-empty" *ngIf="!aiIsLoading && filteredAsaInputs.length === 0 && aiSearchTerm">
+            No results found matching "{{ aiSearchTerm }}"
+          </div>
+          <div
+            class="ai-item"
+            *ngFor="let ai of filteredAsaInputs; let i = index"
+            [class.active]="i === aiHighlighted"
+            (mousedown)="selectAi(ai, $event)"
+            (click)="$event.preventDefault(); $event.stopPropagation()"
+          >
+            <div class="ai-name">{{ ai.name }}</div>
+            <div class="ai-meta" *ngIf="ai.hierarchy">
+              {{ ai.hierarchy }}
+            </div>
+            <div class="ai-meta" *ngIf="!ai.hierarchy">
+              {{ $any(ai)?.categoryName || $any(ai)?.brand || "" }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quantity + Unit -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Quantity *</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="quantity"
+          />
+        </div>
+        <div class="form-row">
+          <label>Unit *</label>
+          <select class="form-control" formControlName="unitUuid">
+            <option value="">Select unit</option>
+            <option *ngFor="let u of units" [value]="u.uuid">
+              {{ u.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Cost + Type -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Unit Cost (BZD) *</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="unitCost"
+          />
+        </div>
+        <div class="form-row">
+          <label>Cost Type *</label>
+          <select class="form-control" formControlName="costType">
+            <option *ngFor="let t of costTypes" [ngValue]="t">
+              {{ t | titlecase }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Frequency -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Frequency *</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="frequency"
+          />
+        </div>
+        <div class="form-row">
+          <label>Frequency Unit *</label>
+          <select class="form-control" formControlName="frequencyUnit">
+            <option *ngFor="let fu of frequencyUnits" [value]="fu">
+              {{ formatLabel(fu) }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dosage -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Dosage</label>
+          <input type="number" class="form-control" formControlName="dosage" />
+        </div>
+        <div class="form-row">
+          <label>Dosage Unit</label>
+          <select class="form-control" formControlName="dosageUnitUuid">
+            <option value="">Select unit</option>
+            <option *ngFor="let u of units" [value]="u.uuid">
+              {{ u.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Application Date + Notes -->
+      <div class="form-row">
+        <label>Application Date</label>
+        <input
+          type="date"
+          class="form-control"
+          formControlName="applicationDate"
+        />
+      </div>
+      <div class="form-row">
+        <label>Notes</label>
+        <textarea
+          rows="2"
+          class="form-control"
+          formControlName="notes"
+        ></textarea>
+      </div>
+
+      <!-- Actions -->
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="cancelAddInput()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="isSavingInput || addInputForm.invalid"
+        >
+          {{
+            isSavingInput
+              ? isEditingInput
+                ? "Saving…"
+                : "Saving…"
+              : isEditingInput
+              ? "Save Changes"
+              : "Save Input"
+          }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Fullscreen Chart Modal -->
+<div class="chart-fullscreen-overlay" *ngIf="fullscreenChart" (click)="closeFullscreen()">
+  <div class="chart-fullscreen-content" (click)="$event.stopPropagation()">
+    <div class="chart-fullscreen-header">
+      <h3>
+        <span *ngIf="fullscreenChart === 'variable'">Variable Cost Distribution (BZD)</span>
+        <span *ngIf="fullscreenChart === 'fixed'">Fixed Cost Distribution (BZD)</span>
+      </h3>
+      <button class="chart-fullscreen-close" (click)="closeFullscreen()" title="Close">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="chart-fullscreen-body">
+      <canvas
+        *ngIf="fullscreenChart === 'variable'"
+        id="fullscreenVariableChart"
+      ></canvas>
+      <canvas
+        *ngIf="fullscreenChart === 'fixed'"
+        id="fullscreenFixedChart"
+      ></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-container" *ngIf="!copRecord">
+  <div class="spinner"></div>
+  <p>Loading cost of production details...</p>
+</div>

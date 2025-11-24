@@ -1,0 +1,52 @@
+<div class="maps-launcher-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Maps</h1>
+      <p class="page-subtitle">View and explore agricultural locations</p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/maps/help" class="btn btn-info">
+        <i class="fas fa-question-circle"></i>
+        Help
+      </a>
+      <a routerLink="/agroprocessors/dashboard" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i>
+        Back to Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- Maps Tools Grid -->
+  <div class="tools-section">
+    <div class="maps-grid">
+      <a routerLink="/location-viewer" class="map-tool-button viewer-tool" *ngIf="canViewDataVisualizations()">
+        <div class="tool-icon">
+          <i class="fas fa-map-marker-alt"></i>
+        </div>
+        <div class="tool-content">
+          <h4 class="tool-title">Agricultural Locations Map</h4>
+          <p class="tool-description">Interactive map with comprehensive search, filtering, and location details</p>
+          <div class="tool-features">
+            <span class="feature-tag">Interactive Map</span>
+            <span class="feature-tag">Advanced Search</span>
+            <span class="feature-tag">Location Details</span>
+            <span class="feature-tag">District Boundaries</span>
+          </div>
+        </div>
+        <div class="tool-action">
+          <span class="action-text">Open Viewer</span>
+          <i class="fas fa-arrow-right"></i>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Access Notice for restricted users -->
+  <div class="access-notice" *ngIf="!canViewDataVisualizations()">
+    <div class="notice-content">
+      <i class="fas fa-lock"></i>
+      <h3>Access Restricted</h3>
+      <p>You do not have permission to access maps. Please contact your administrator if you need access to this feature.</p>
+    </div>
+  </div>
+</div>

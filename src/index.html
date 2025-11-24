@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Agriculture Management System</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%237cb342'/%3E%3Cpath d='M30 60 Q50 30 70 60 Q50 80 30 60' fill='%23ffffff'/%3E%3Ccircle cx='50' cy='45' r='8' fill='%23ffffff'/%3E%3C/svg%3E">
+    
+    <!-- Google Maps API -->
+    <script>
+      // Global callback for Google Maps API
+      window.initMap = function() {
+
+        // Dispatch custom event to notify Angular
+        window.dispatchEvent(new CustomEvent('googleMapsLoaded'));
+      };
+      
+      // Handle API loading errors
+      window.gm_authFailure = function() {
+        console.error('Google Maps API authentication failed');
+        window.dispatchEvent(new CustomEvent('googleMapsError', { detail: 'Authentication failed' }));
+      };
+    </script>
+    
+    <!-- Load Google Maps API directly -->
+<!--    <script async defer
+      src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDqu1jd4Rwp-9pJynVJYO_LlGDKRxZa_YM&libraries=drawing,geometry&callback=initMap&loading=async">
+    </script>-->
+
+    <script>window.initMap = () => {};</script>
+    <script
+            async
+            defer
+            src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDqu1jd4Rwp-9pJynVJYO_LlGDKRxZa_YM&libraries=places,drawing,geometry&callback=initMap">
+    </script>
+  </head>
+  <body>
+    <app-root>
+      <div style="display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f5f5f5;">
+        <div style="text-align: center;">
+          <div style="width: 40px; height: 40px; border: 3px solid #f3f3f3; border-top: 3px solid #7cb342; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px;"></div>
+          <p style="color: #666; font-family: 'Inter', sans-serif;">Loading Agriculture Management System...</p>
+        </div>
+      </div>
+      <style>
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      </style>
+    </app-root>
+  </body>
+</html>

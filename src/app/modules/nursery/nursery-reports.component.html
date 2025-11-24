@@ -1,0 +1,520 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Nursery Reports & Analytics</h1>
+      <p class="page-subtitle">
+        Comprehensive analysis and reporting for plant nurseries and seedling
+        suppliers
+      </p>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <a routerLink="/nursery/dashboard" class="btn btn-secondary">
+      <i class="fas fa-arrow-left"></i>
+      Back to Dashboard
+    </a>
+  </div>
+
+  <!-- Filter Controls -->
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button class="btn btn-sm" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+    <div class="filter-content">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Search</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by name, owner, or plant..."
+            [(ngModel)]="searchTerm"
+            (input)="applyFilters()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>District</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedDistrict"
+            (change)="applyFilters()"
+          >
+            <option value="">All Districts</option>
+            <option *ngFor="let district of districts" [value]="district">
+              {{ district }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Ownership Type</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedOwnershipType"
+            (change)="applyFilters()"
+          >
+            <option value="">All Ownership Types</option>
+            <option *ngFor="let type of ownershipTypes" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Scale</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedScale"
+            (change)="applyFilters()"
+          >
+            <option value="">All Scales</option>
+            <option *ngFor="let scale of scales" [value]="scale">
+              {{ scale }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Activity Status</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedActivityStatus"
+            (change)="applyFilters()"
+          >
+            <option value="">All Status</option>
+            <option *ngFor="let status of activityStatuses" [value]="status">
+              {{ status | titlecase }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Plant Type</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedPlantType"
+            (change)="applyFilters()"
+          >
+            <option value="">All Plant Types</option>
+            <option *ngFor="let type of plantTypes" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Reports Content -->
+  <section class="filter-section">
+    <div id="reports-content">
+      <!-- Summary Statistics -->
+      <div class="summary-stats">
+        <h3 class="section-title">Summary Statistics</h3>
+        <div class="stats-grid">
+          <div class="stats-card" style="background: #bff0db90">
+            <div class="stat-card-title">
+              <div class="stat-icon total">
+                <i class="fas fa-seedling"></i>
+              </div>
+              <div class="stat-label">Total Nurseries</div>
+            </div>
+
+            <div class="stat-content">
+              <div class="stat-number">{{ totalNurseries }}</div>
+              <div class="stat-detail">
+                {{
+                  filteredNurseries.length !== totalNurseries
+                    ? "Filtered from " + allNurseries.length
+                    : "Registered operations"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #fae0c190">
+            <div class="stat-card-title">
+              <div class="stat-icon active">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <div class="stat-label">Active Nurseries</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ activeNurseries }}</div>
+              <div class="stat-detail">
+                {{
+                  (activeNurseries / totalNurseries) * 100 | number : "1.0-0"
+                }}% of total
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #f3c5c590">
+            <div class="stat-card-title">
+              <div class="stat-icon species">
+                <i class="fas fa-leaf"></i>
+              </div>
+              <div class="stat-label">Plant Species</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ totalPlantSpecies }}</div>
+              <div class="stat-detail">
+                {{ totalPlantVarieties }} total varieties
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #d5d2fe90">
+            <div class="stat-card-title">
+              <div class="stat-icon acreage">
+                <i class="fas fa-expand-arrows-alt"></i>
+              </div>
+              <div class="stat-label">Total Acreage</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">
+                {{ totalAcreage | number : "1.1-1" }}
+              </div>
+              <div class="stat-detail">
+                {{ averageSize | number : "1.1-1" }} avg per nursery
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reporting Views -->
+      <section class="reporting-views">
+        <h3 class="section-title">Specialized Reports</h3>
+        <div class="views-grid">
+          <div class="view-card" *ngFor="let view of reportingViews">
+            <div class="view-header">
+              <h4>{{ view.title }}</h4>
+              <span class="view-count">{{ view.count }} nurseries</span>
+            </div>
+            <p class="view-description">{{ view.description }}</p>
+            <div class="view-actions">
+              <button
+                class="btn btn-sm"
+                style="box-shadow: none; border: 1px solid #e3e3e3"
+                (click)="exportViewCsv(view)"
+              >
+                <i class="fas fa-download"></i>
+                Export CSV
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Plant Availability Analysis -->
+      <section class="plant-availability">
+        <h3 class="section-title">Plant Availability Analysis</h3>
+        <div class="availability-grid">
+          <div
+            class="availability-card"
+            *ngFor="let report of plantAvailabilityReports"
+          >
+            <div class="availability-header">
+              <div class="plant-icon">
+                <i [class]="getPlantTypeIcon(report.plantType)"></i>
+              </div>
+              <div class="plant-info">
+                <h4>{{ report.plantType }}</h4>
+                <p>{{ report.nurseryCount }} nurseries producing</p>
+              </div>
+            </div>
+            <div class="availability-details">
+              <div class="detail-item">
+                <span class="detail-label">Total Quantity:</span>
+                <span class="detail-value"
+                  >{{ report.totalQuantity | number }} plants</span
+                >
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Districts:</span>
+                <span class="detail-value">{{
+                  report.districts.join(", ")
+                }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Regional Analysis -->
+      <section class="regional-analysis">
+        <h3 class="section-title">Regional Distribution</h3>
+        <div class="analysis-grid">
+          <div class="analysis-card">
+            <div class="analysis-card-header">
+              <h3>Nurseries by District</h3>
+            </div>
+            <div class="analysis-card-content">
+              <table style="width: 100%">
+                <thead>
+                  <th>District</th>
+                  <th>Count</th>
+                  <th>Progress</th>
+                  <!-- <th>Percentage</th> -->
+                </thead>
+                <tbody>
+                  <tr *ngFor="let region of regionalData">
+                    <td>{{ region.region }}</td>
+                    <td>{{ region.count }}</td>
+                    <td>
+                      <div class="region-percentage">
+                        {{ region.percentage | number : "1.0-0" }}%
+                      </div>
+                      <div class="region-bar">
+                        <div
+                          class="region-fill"
+                          [style.width.%]="region.percentage"
+                        ></div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!--<div class="district-breakdown" style="display: none;">
+              <div class="district-item" *ngFor="let region of regionalData">
+                <div class="district-info">
+                  <span class="district-name">{{ region.region }}</span>
+                  <span class="district-count"
+                    >{{ region.count }} nurseries</span
+                  >
+                </div>
+                <div class="district-bar">
+                  <div
+                    class="district-fill"
+                    [style.width.%]="region.percentage"
+                  ></div>
+                </div>
+                <div class="district-percentage">
+                  {{ region.percentage | number : "1.0-0" }}%
+                </div>
+              </div>
+            </div> -->
+          </div>
+
+          <div class="analysis-card">
+            <div class="analysis-card-header">
+              <h3>Ownership Type Distribution</h3>
+            </div>
+            <div class="analysis-card-content">
+              <table style="width: 100%">
+                <thead>
+                  <th>Type</th>
+                  <th>Nurseries count</th>
+                  <th>%</th>
+                  <!-- <th>Percentage</th> -->
+                </thead>
+                <tbody>
+                  <tr *ngFor="let ownership of ownershipData">
+                    <td>{{ ownership.type }}</td>
+                    <td>{{ ownership.count }}</td>
+                    <td>
+                      <div class="ownership-percentage">
+                        {{ ownership.percentage | number : "1.1-1" }}%
+                      </div>
+                      <div class="ownership-bar">
+                        <div
+                          class="ownership-fill"
+                          [style.width.%]="ownership.percentage"
+                        ></div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="ownership-breakdown" style="display: none">
+              <div
+                class="ownership-item"
+                *ngFor="let ownership of ownershipData"
+              >
+                <div class="ownership-icon">
+                  <i [class]="getOwnershipIcon(ownership.type)"></i>
+                </div>
+                <div class="ownership-info">
+                  <span class="ownership-name">{{ ownership.type }}</span>
+                  <span class="ownership-count"
+                    >{{ ownership.count }} nurseries</span
+                  >
+                  <span class="ownership-percentage"
+                    >{{ ownership.percentage | number : "1.1-1" }}%</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Section -->
+      <section class="charts-section">
+        <div class="charts-header">
+          <h3 class="section-title">Visual Analytics</h3>
+          <p class="charts-description">
+            Comprehensive charts and data visualizations for nursery analysis
+          </p>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Regional Distribution</h4>
+              <p class="chart-description">
+                Geographic spread across Belize's districts
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="districtChartData"
+                [options]="districtChartOptions"
+                type="pie"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Scale Distribution</h4>
+              <p class="chart-description">
+                Home vs commercial nursery operations
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="scaleChartData"
+                [options]="scaleChartOptions"
+                type="doughnut"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Ownership Types</h4>
+              <p class="chart-description">
+                Distribution by ownership structure
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="ownershipChartData"
+                [options]="ownershipChartOptions"
+                type="bar"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Production Methods</h4>
+              <p class="chart-description">Plant propagation methods used</p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="productionMethodsChartData"
+                [options]="productionMethodsChartOptions"
+                type="doughnut"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-row single">
+          <div class="chart-card full-width">
+            <div class="chart-header">
+              <h4>Plant Types Distribution</h4>
+              <p class="chart-description">
+                Most commonly produced plant types across all nurseries
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="plantTypesChartData"
+                [options]="plantTypesChartOptions"
+                type="bar"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <!-- Export Section -->
+  <section class="export-section">
+    <div class="export-content">
+      <h3>Export & Download Options</h3>
+      <p>
+        Generate reports in multiple formats for analysis, planning, and policy
+        decisions
+      </p>
+
+      <div class="export-categories">
+        <div class="export-category">
+          <h4><i class="fas fa-file-csv"></i> CSV Data Exports</h4>
+          <p>Raw data for spreadsheet analysis and further processing</p>
+          <div class="export-buttons">
+            <button class="btn btn-primary" (click)="exportFilteredListCsv()">
+              <i class="fas fa-list"></i>
+              Filtered Nurseries List
+            </button>
+            <button class="btn btn-primary" (click)="exportSummaryCsv()">
+              <i class="fas fa-chart-line"></i>
+              Summary Statistics
+            </button>
+          </div>
+        </div>
+
+        <div class="export-category">
+          <h4><i class="fas fa-file-pdf"></i> PDF Reports</h4>
+          <p>Formatted reports for printing and official documentation</p>
+          <div class="export-buttons">
+            <button class="btn btn-success" (click)="exportFullReportPdf()">
+              <i class="fas fa-file-alt"></i>
+              Comprehensive Report
+            </button>
+            <button
+              class="btn btn-success"
+              (click)="exportPlantAvailabilityPdf()"
+            >
+              <i class="fas fa-seedling"></i>
+              Plant Availability Report
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,260 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Agroprocessors</h1>
+      <p class="page-subtitle">Overview of agroprocessing companies</p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/agroprocessors/list" class="btn">
+        <i class="fas fa-list"></i>
+        View All
+      </a>
+<!--       <a routerLink="/agroprocessors/help" class="btn">
+        <i class="fas fa-question-circle"></i>
+        Help
+      </a> -->
+      <a routerLink="/agroprocessors/reports" class="btn">
+        <i class="fas fa-chart-line"></i>
+        Reports & Analytics
+      </a>
+      <button class="btn btn-outline-secondary" (click)="downloadRegistrationForm()" title="Download printable registration form">
+        <i class="fas fa-file-pdf"></i>
+        Download Form (PDF)
+      </button>
+      <a routerLink="/agroprocessors/create" class="btn btn-success">
+        <i class="fas fa-plus"></i>
+        Register New
+      </a>
+    </div>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div *ngIf="loading" class="loading-container" style="text-align: center; padding: 40px;">
+    <div class="spinner"></div>
+    <p>Loading dashboard data...</p>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error && !loading" class="alert alert-danger" style="margin: 20px;">
+    <i class="fas fa-exclamation-circle"></i> {{ error }}
+  </div>
+
+  <!-- Quick Statistics (structure and classes identical to Nursery) -->
+  <section class="quick-stats" *ngIf="!loading">
+    <div class="stats-grid">
+      <div class="stats-card fade-in" style="background: #bff0db90">
+        <div class="stat-card-title">
+          <div class="stat-icon total">
+            <i class="fas fa-industry"></i>
+          </div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalProcessors }}</div>
+          <div class="stat-detail">Registered companies</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #fae0c190">
+        <div class="stat-card-title">
+          <div class="stat-icon active">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-label">Active</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ activeAgroprocessors }}</div>
+          <div class="stat-detail">Currently operating</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #f3c5c590">
+        <div class="stat-card-title">
+          <div class="stat-icon plants">
+            <i class="fas fa-boxes"></i>
+          </div>
+          <div class="stat-label">Products</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalProducts }}</div>
+          <div class="stat-detail">Distinct products linked</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #d5d2fe90">
+        <div class="stat-card-title">
+          <div class="stat-icon home">
+            <i class="fas fa-weight-hanging"></i>
+          </div>
+          <div class="stat-label">Capacity (sum)</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalCapacity | number : "1.0-0" }}</div>
+          <div class="stat-detail">All products / units</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Activity + Regional Distribution -->
+  <section class="recent-activity">
+    <div class="activity-grid">
+      <!-- Left: Recent registrations -->
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-clock"></i>
+            </div>
+            Recent Registrations
+          </h3>
+        </div>
+        <div class="card-content card-table-container" >
+          <table style="width: 100%">
+            <thead>
+              <th>Agroprocessor</th>
+              <th>District</th>
+<!--              <th>Size</th>-->
+<!--              <th>Contact</th>-->
+              <th>Created</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </thead>
+            <tbody>
+            <tr *ngFor="let ap of recentAgroprocessors">
+              <td>{{ ap.nameOfAgroprocessor }}</td>
+              <td>{{ getDistrictName(ap.district) || '—' }}</td>
+<!--              <td>{{ ap.businessSize || '—' }}</td>-->
+<!--              <td>{{ ap.contactPerson || '—' }}</td>-->
+              <td>{{ ap.createdDate | date: 'M/d/yy' }}</td>
+
+              <td>
+  <span
+          class="badge"
+          [class.badge-success]="(ap.approvalStatus || '').toLowerCase() === 'approved'"
+          [class.badge-warning]="(ap.approvalStatus || '').toLowerCase() === 'pending'"
+          [class.badge-danger]="(ap.approvalStatus || '').toLowerCase() === 'rejected' ||
+                          (ap.approvalStatus || '').toLowerCase() === 'inactive'"
+  >
+    <div class="badge-dot"></div>
+    {{ ap.approvalStatus | titlecase }}
+  </span>
+              </td>
+
+              <td class="action-buttons">
+                <!-- Restore View/Edit buttons -->
+                <button
+                        class="btn"
+                        [routerLink]="['/agroprocessors/view', ap.uuid]"
+                        title="View Details"
+                >
+                  <i class="fas fa-eye"></i>
+                </button>
+
+              </td>
+            </tr>
+
+            <tr *ngIf="!recentAgroprocessors?.length">
+              <td colspan="7" class="text-center text-muted">
+                No recent registrations found.
+              </td>
+            </tr>
+            </tbody>
+
+
+
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: Regional distribution -->
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-map-marker-alt"></i>
+            </div>
+            Regional Distribution
+          </h3>
+        </div>
+        <div class="card-content card-table-container">
+          <table style="width: 100%">
+            <thead>
+              <th>District</th>
+              <th>Count</th>
+              <th>Progress</th>
+              <!-- <th>Percentage</th> -->
+            </thead>
+            <tbody>
+              <tr *ngFor="let region of regionalData">
+                <td>{{ region.region }}</td>
+                <td>{{ region.count }}</td>
+                <td>
+                  <div class="region-percentage">
+                    {{ region.percentage | number : "1.0-0" }}%
+                  </div>
+                  <div class="region-bar">
+                    <div
+                      class="region-fill"
+                      [style.width.%]="region.percentage"
+                    ></div>
+                  </div>
+                </td>
+                <!-- <td>
+                  <div class="region-percentage">
+                    {{ region.percentage | number : "1.0-0" }}%
+                  </div>
+                </td> -->
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions (identical structure/classes to Nursery) -->
+  <section class="quick-actions" style="display: none">
+    <div class="actions-grid">
+      <a routerLink="/agroprocessors/create" class="action-card primary">
+        <div class="action-icon">
+          <i class="fas fa-plus"></i>
+        </div>
+        <div class="action-content">
+          <h3>Register New Processor</h3>
+          <p>Add a new agroprocessing company</p>
+        </div>
+      </a>
+
+      <a routerLink="/agroprocessors/list" class="action-card secondary">
+        <div class="action-icon">
+          <i class="fas fa-list"></i>
+        </div>
+        <div class="action-content">
+          <h3>Browse All Processors</h3>
+          <p>View and manage all registered processors</p>
+        </div>
+      </a>
+
+      <a routerLink="/products/list" class="action-card warning">
+        <div class="action-icon">
+          <i class="fas fa-box"></i>
+        </div>
+        <div class="action-content">
+          <h3>Manage Products</h3>
+          <p>View and link products</p>
+        </div>
+      </a>
+
+      <a routerLink="/agroprocessors/reports" class="action-card info">
+        <div class="action-icon">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="action-content">
+          <h3>Reports</h3>
+          <p>Download analytics and summaries</p>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,228 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Agri Inputs Dashboard</h1>
+      <p class="page-subtitle">
+        Overview of Agri Inputs, Services & Activities
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/asa/list" class="btn">
+        <i class="fas fa-list"></i> View All Agri Inputs
+      </a>
+
+      <a *ngIf="canViewHelp()" routerLink="/asa/help" class="btn">
+        <i class="fas fa-question-circle"></i> Help
+      </a>
+      <a routerLink="/asa/reports" class="btn">
+        <i class="fas fa-chart-bar"></i> Reports & Analytics
+      </a>
+      <a routerLink="/asa/create" class="btn active">
+        <i class="fas fa-plus"></i> Register New Agri Input
+      </a>
+    </div>
+  </div>
+
+  <!-- Quick Statistics -->
+  <section class="quick-stats">
+    <div class="stats-grid">
+      <div class="stats-card fade-in" style="background: #bff0db90">
+        <div class="stat-card-title">
+          <div class="stat-icon species">
+            <i class="fas fa-boxes-stacked"></i>
+          </div>
+          <div class="stat-label">Total Agri Inputs</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.totalAgriInputs }}</div>
+          <div class="stat-detail">Registered in system</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #fae0c190">
+        <div class="stat-card-title">
+          <div class="stat-icon varieties">
+            <i class="fas fa-diagram-project"></i>
+          </div>
+          <div class="stat-label">Top-level Agri Inputs</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.topLevelInputs }}</div>
+          <div class="stat-detail">No parent assigned</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #f3c5c590">
+        <div class="stat-card-title">
+          <div class="stat-icon priority"><i class="fas fa-tags"></i></div>
+          <div class="stat-label">With Commodity</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.withCommodity }}</div>
+          <div class="stat-detail">Linked to a commodity</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #d5d2fe90">
+        <div class="stat-card-title">
+          <div class="stat-icon marketable">
+            <i class="fas fa-pen-to-square"></i>
+          </div>
+          <div class="stat-label">Recently Updated</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ stats.recentEdited }}</div>
+          <div class="stat-detail">Edited in last 30 days</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- Parent Distribution (compact grid) -->
+  <section class="activity-card parent-section">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon"><i class="fas fa-flag"></i></div>
+        Parent Distribution
+      </h3>
+    </div>
+    <div class="parent-grid">
+      <div class="parent-card" *ngFor="let p of parentDistribution">
+        <div class="pcard-icon">
+          <i [class]="parentIcon(p.name)"></i>
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-row">
+            <div class="pcard-name" [title]="p.name">{{ p.name }}</div>
+            <div class="pcard-perc">{{ p.percentage }}%</div>
+          </div>
+          <div class="pcard-count">{{ p.count }} Agri Inputs</div>
+          <div class="pcard-meter">
+            <div class="pcard-fill" [style.width.%]="p.percentage"></div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="empty-state"
+        *ngIf="parentDistribution.length === 0"
+        style="grid-column: 1/-1; text-align: center; padding: 16px"
+      >
+        <i class="fas fa-sitemap"></i>
+        <p>No parent data</p>
+      </div>
+    </div>
+  </section>
+  <!-- Recent ASA + Parent Distribution -->
+  <section class="recent-activity">
+    <div class="activity-grid">
+      <!-- Recent ASA -->
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon"><i class="fas fa-clock"></i></div>
+            Recent Agri Inputs
+          </h3>
+        </div>
+        <div class="card-content">
+          <table style="width: 100%">
+            <thead>
+              <th>Name</th>
+              <th>Hierarchy</th>
+              <th>Parent</th>
+              <th>Commodity</th>
+              <th>Actions</th>
+            </thead>
+            <tbody>
+              <tr *ngFor="let ai of recentAgriInputs">
+                <td>{{ ai.name }}</td>
+                <td>{{ ai.hierarchy || "—" }}</td>
+                <td>{{ parentLabel(ai) }}</td>
+                <td>{{ ai.commodity?.name || "Unassigned commodity" }}</td>
+                <td>
+                  <div class="activity-actions">
+                    <a
+                      [routerLink]="['/asa/view', ai.uuid]"
+                      class="btn btn-sm"
+                      title="View"
+                    >
+                      <i class="fas fa-eye"></i>
+                    </a>
+                    <a
+                      [routerLink]="['/asa/edit', ai.uuid]"
+                      class="btn btn-sm btn-secondary"
+                      title="Edit"
+                    >
+                      <i class="fas fa-edit"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="activity-list" style="display: none">
+            <div class="activity-item" *ngFor="let ai of recentAgriInputs">
+              <div class="activity-info">
+                <h4>{{ ai.name }}</h4>
+                <p>{{ ai.hierarchy || "—" }}</p>
+                <small>
+                  • {{ parentLabel(ai) }} •
+                  {{ ai.commodity?.name || "Unassigned commodity" }}
+                </small>
+              </div>
+              <div class="activity-actions">
+                <a
+                  [routerLink]="['/asa/view', ai.uuid]"
+                  class="btn btn-sm btn-secondary"
+                  title="View"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+                <a
+                  [routerLink]="['/asa/edit', ai.uuid]"
+                  class="btn btn-sm btn-secondary"
+                  title="Edit"
+                >
+                  <i class="fas fa-edit"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div class="empty-state" *ngIf="recentAgriInputs.length === 0">
+            <i class="fas fa-boxes-stacked"></i>
+            <p>No recent Agri Inputs</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom CTAs -->
+  <section class="cta-section">
+    <div class="cta-grid">
+      <a routerLink="/asa/create" class="cta-card">
+        <div class="cta-icon success"><i class="fas fa-plus"></i></div>
+        <div class="cta-content">
+          <h4>Register New Agri Input</h4>
+          <p>Add a new Agri Input / Service / Activity</p>
+        </div>
+      </a>
+
+      <a routerLink="/asa/list" class="cta-card">
+        <div class="cta-icon primary"><i class="fas fa-list"></i></div>
+        <div class="cta-content">
+          <h4>Browse All Agri Inputs</h4>
+          <p>View and manage all registered Agri Inputs</p>
+        </div>
+      </a>
+
+      <a routerLink="/asa/reports" class="cta-card">
+        <div class="cta-icon info"><i class="fas fa-chart-line"></i></div>
+        <div class="cta-content">
+          <h4>Agri Inputs Reports</h4>
+          <p>See trends and activity over time</p>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,209 @@
+/* ---------- Quick Stats ---------- */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+/* ---------- Two-column section (Recent + Parent Distribution) ---------- */
+
+/* Recent list */
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.activity-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  background: var(--sidebar-gray);
+  border-radius: 8px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.activity-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-light);
+}
+.activity-info h4 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+.activity-info p {
+  margin: 0 0 4px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+.activity-info small {
+  color: var(--text-muted);
+}
+.activity-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Parent Distribution (compact tiles) ---------- */
+.parent-section {
+    margin-bottom: 40px;
+}
+
+.parent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  padding: 16px;
+}
+.parent-card {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-radius: 5px;
+  /* box-shadow: var(--shadow-light); */
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  min-height: 86px;
+}
+.parent-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-medium);
+}
+.pcard-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(124, 179, 66, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-green);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.pcard-body {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.pcard-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.pcard-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pcard-perc {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.pcard-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pcard-meter {
+  height: 6px;
+  width: 100%;
+  background: #e9ecef;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.pcard-fill {
+  height: 100%;
+  background: var(--primary-green);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* ---------- Bottom CTA tiles (aligned) ---------- */
+.cta-section {
+  margin-top: 22px;
+}
+.cta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.cta-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 92px;
+  box-shadow: var(--shadow-light);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  color: inherit;
+}
+.cta-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-medium);
+}
+.cta-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.cta-icon.success {
+  background: linear-gradient(135deg, #28a745, #1d7e34);
+}
+.cta-icon.primary {
+  background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+}
+.cta-icon.info {
+  background: linear-gradient(135deg, #17a2b8, #0f8090);
+}
+.cta-content h4 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.cta-content p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .activity-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .parent-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cta-grid {
+    grid-template-columns: 1fr;
+  }
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+}

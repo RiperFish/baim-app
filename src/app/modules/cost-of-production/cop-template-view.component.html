@@ -1,0 +1,746 @@
+<div *ngIf="tmpl; else loadingTemplate" class="dashboard-content-container">
+  <!-- Template Indicator Banner -->
+  <div class="template-indicator-banner">
+    <div class="template-banner-content">
+      <i class="fas fa-layer-group"></i>
+      <span><strong>Template View:</strong> You are viewing a COP Template. This is a reusable blueprint, not an actual Cost of Production record.</span>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <div class="page-title">
+      <h1>
+        Template:
+        {{ tmpl?.name || tmpl?.commodity?.name + " Template" }}
+        <span *ngIf="$any(tmpl)?.commodity?.name">
+          – {{ tmpl?.commodity?.name }}</span
+        >
+      </h1>
+      <p class="page-subtitle" style="margin-top: 8px; color: #666;">
+        <i class="fas fa-info-circle"></i> Templates are reusable blueprints for creating actual COP records
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <a [routerLink]="['/cost-of-production/templates']" class="btn">
+        <i class="fas fa-arrow-left"></i>
+        Back to Templates
+      </a>
+      <button class="btn" (click)="openInstantiateModal()" *ngIf="canCreate()">
+        <i class="fas fa-copy"></i>
+        Use Template
+      </button>
+      <a
+        [routerLink]="['/cost-of-production/templates/edit', tmpl?.uuid]"
+        class="btn"
+        *ngIf="canEdit()"
+      >
+        <i class="fas fa-edit"></i>
+        Edit
+      </a>
+      <a
+        [routerLink]="['/cost-of-production/templates/create']"
+        class="btn active"
+        *ngIf="canEdit()"
+      >
+        <i class="fas fa-plus"></i>
+        New
+      </a>
+    </div>
+  </div>
+
+  <div class="details-grid">
+    <!-- Production Information -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-seedling"></i></div>
+          Production Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Cost of Production Type:</label>
+          <span>{{ $any(tmpl).copType || "—" | titlecase }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Commodity:</label>
+          <span>{{ $any(tmpl).commodity?.name || "—" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Season:</label>
+          <span
+            class="season-badge"
+            [class]="'season-' + (tmpl?.season || '' | lowercase)"
+          >
+            {{ tmpl?.season || "—" }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Production System:</label>
+          <span
+            class="system-badge"
+            [class]="'system-' + (tmpl?.productionSystem || '' | lowercase)"
+          >
+            {{ tmpl?.productionSystem || "—" }}
+          </span>
+        </div>
+        <div class="detail-row" *ngIf="$any(tmpl).farmSizeCategory">
+          <label>Production Area Category:</label>
+          <span>{{ $any(tmpl).farmSizeCategory }}</span>
+        </div>
+        <div class="detail-row" *ngIf="$any(tmpl).farmSizeUnit">
+          <label>Production Area Unit:</label>
+          <span>{{ $any(tmpl).farmSizeUnit }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Status:</label>
+          <span
+            class="badge"
+            [class.badge-success]="
+              (tmpl?.status || '').toLowerCase() === 'active'
+            "
+            [class.badge-warning]="
+              (tmpl?.status || '').toLowerCase() === 'draft' || !tmpl?.status
+            "
+            [class.badge-danger]="
+              (tmpl?.status || '').toLowerCase() === 'inactive'
+            "
+          >
+            {{ (tmpl?.status || "draft") | titlecase }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Template Metrics / Defaults -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-chart-bar"></i>
+          </div>
+          Template Defaults
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row" *ngIf="$any(tmpl).defaultFarmSize != null">
+          <label>Default Production Area:</label>
+          <span class="size-highlight">
+            {{ $any(tmpl).defaultFarmSize }}
+            {{ $any(tmpl).farmSizeUnit || "acre(s)" }}
+          </span>
+        </div>
+        <div class="detail-row" *ngIf="$any(tmpl).productionUnit?.name">
+          <label>Production Unit:</label>
+          <span>{{ $any(tmpl).productionUnit?.name }}</span>
+        </div>
+        <div class="detail-row" *ngIf="$any(tmpl).defaultTotalProduction != null">
+          <label>Default Total Production:</label>
+          <span class="production-highlight">
+            {{ $any(tmpl).defaultTotalProduction | number }}
+            {{ $any(tmpl).productionUnit?.name || "" }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cost Summary -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-dollar-sign"></i>
+          </div>
+          Cost Summary
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Variable Costs:</label>
+          <span class="cost-variable"
+            >BZD {{ getTotalVariableCosts() | number : "1.2-2" }}</span
+          >
+        </div>
+        <div class="detail-row">
+          <label>Fixed Costs:</label>
+          <span class="cost-fixed"
+            >BZD {{ getTotalFixedCosts() | number : "1.2-2" }}</span
+          >
+        </div>
+        <div class="detail-row total-cost">
+          <label>Total Costs:</label>
+          <span class="cost-total"
+            >BZD {{ getTotalCosts() | number : "1.2-2" }}</span
+          >
+        </div>
+        <div class="detail-row" *ngIf="$any(tmpl).costPerUnit != null">
+          <label>Cost per Unit:</label>
+          <span class="cost-highlight"
+            >BZD {{ $any(tmpl).costPerUnit | number : "1.2-2" }}</span
+          >
+        </div>
+        <div class="detail-row" *ngIf="$any(tmpl).costPerAcre != null">
+          <label>Cost per Acre:</label>
+          <span class="cost-highlight"
+            >BZD {{ $any(tmpl).costPerAcre | number : "1.2-2" }}</span
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCTION INPUTS SECTION HEADER -->
+  <div class="detail-section full-width" style="margin-bottom: 0; padding-bottom: 0;">
+    <div class="section-header flex-between" style="border-bottom: none;">
+      <h3>
+        <div class="section-header-icon"><i class="fas fa-list"></i></div>
+        Production Inputs
+      </h3>
+      <button
+        class="btn btn-primary"
+        *ngIf="canEdit()"
+        (click)="addInput()"
+      >
+        <i class="fas fa-plus"></i> Add Input
+      </button>
+    </div>
+  </div>
+
+  <!-- VARIABLE COSTS TABLE -->
+  <div class="detail-section full-width">
+    <div class="section-header">
+      <h3>
+        <div class="section-header-icon"><i class="fas fa-random"></i></div>
+        Variable Costs
+      </h3>
+    </div>
+    <div class="section-body">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Input</th>
+            <th>Quantity</th>
+            <th>Unit Cost (BZD)</th>
+            <th>Frequency</th>
+            <th>Total (BZD)</th>
+            <th>Notes</th>
+            <th *ngIf="canEdit()">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let d of getVariableDetails()">
+            <tr>
+              <td>
+                {{
+                  $any(d).agriInput?.name ||
+                    $any(d).agriInputName ||
+                    "—"
+                }}
+              </td>
+              <td>
+                {{ $any(d).quantity }} {{ $any(d).unit?.name || $any(d).unitName || "" }}
+              </td>
+              <td>{{ $any(d).unitCost | number : "1.2-2" }}</td>
+              <td>
+                {{ $any(d).frequency || 1 }}×
+                {{ formatLabel($any(d).frequencyUnit || "") }}
+              </td>
+              <td>
+                {{ totalForDetail(d) | number : "1.2-2" }}
+              </td>
+              <td>{{ $any(d).notes || "—" }}</td>
+              <td *ngIf="canEdit()" class="action-buttons">
+                <button
+                  class="btn btn-sm btn-outline-primary"
+                  (click)="editInput(d)"
+                  title="Edit input"
+                >
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="cloneInput(d)"
+                  title="Clone input"
+                >
+                  <i class="fas fa-copy"></i>
+                </button>
+                <button
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="confirmDeleteInput(d)"
+                  title="Delete input"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td [attr.colspan]="canEdit() ? 5 : 4" class="text-right">
+              <strong>Total Variable Cost</strong>
+            </td>
+            <td [attr.colspan]="canEdit() ? 2 : 2" class="text-right">
+              <strong
+                >BZD
+                {{ getTotalVariableCosts() | number : "1.2-2" }}</strong
+              >
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="empty" *ngIf="getVariableDetails().length === 0">
+        No variable cost inputs added to this template.
+      </div>
+    </div>
+  </div>
+
+  <!-- FIXED COSTS TABLE -->
+  <div class="detail-section full-width">
+    <div class="section-header">
+      <h3>
+        <div class="section-header-icon"><i class="fas fa-cogs"></i></div>
+        Fixed Costs
+      </h3>
+    </div>
+    <div class="section-body">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Input</th>
+            <th>Quantity</th>
+            <th>Unit Cost (BZD)</th>
+            <th>Frequency</th>
+            <th>Total (BZD)</th>
+            <th>Notes</th>
+            <th *ngIf="canEdit()">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let d of getFixedDetails()">
+            <tr>
+              <td>
+                {{
+                  $any(d).agriInput?.name ||
+                    $any(d).agriInputName ||
+                    "—"
+                }}
+              </td>
+              <td>
+                {{ $any(d).quantity }} {{ $any(d).unit?.name || $any(d).unitName || "" }}
+              </td>
+              <td>{{ $any(d).unitCost | number : "1.2-2" }}</td>
+              <td>
+                {{ $any(d).frequency || 1 }}×
+                {{ formatLabel($any(d).frequencyUnit || "") }}
+              </td>
+              <td>
+                {{ totalForDetail(d) | number : "1.2-2" }}
+              </td>
+              <td>{{ $any(d).notes || "—" }}</td>
+              <td *ngIf="canEdit()" class="action-buttons">
+                <button
+                  class="btn btn-sm btn-outline-primary"
+                  (click)="editInput(d)"
+                  title="Edit input"
+                >
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="cloneInput(d)"
+                  title="Clone input"
+                >
+                  <i class="fas fa-copy"></i>
+                </button>
+                <button
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="confirmDeleteInput(d)"
+                  title="Delete input"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td [attr.colspan]="canEdit() ? 5 : 4" class="text-right">
+              <strong>Total Fixed Cost</strong>
+            </td>
+            <td [attr.colspan]="canEdit() ? 2 : 2" class="text-right">
+              <strong
+                >BZD
+                {{ getTotalFixedCosts() | number : "1.2-2" }}</strong
+              >
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="empty" *ngIf="getFixedDetails().length === 0">
+        No fixed cost inputs added to this template.
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="detail-section full-width notes-block" *ngIf="tmpl?.notes">
+    <div class="section-header">
+      <h3>
+        <div class="section-header-icon"><i class="fas fa-comment"></i></div>
+        Notes
+      </h3>
+    </div>
+    <div class="detail-content">
+      <div class="detail-row">
+        <span class="notes-text">{{ tmpl.notes }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- System Information -->
+  <div class="detail-section">
+    <div class="section-header">
+      <h3>
+        <div class="section-header-icon"><i class="fas fa-clock"></i></div>
+        System Information
+      </h3>
+    </div>
+    <div class="detail-content">
+      <div class="detail-row" *ngIf="tmpl?.dateCreated">
+        <label>Created:</label>
+        <span>{{ tmpl.dateCreated | date : "medium" }}</span>
+      </div>
+      <div class="detail-row" *ngIf="tmpl?.createdBy">
+        <label>Created By:</label>
+        <span>{{ tmpl.createdBy }}</span>
+      </div>
+      <div class="detail-row" *ngIf="tmpl?.lastUpdated">
+        <label>Last Updated:</label>
+        <span>{{ tmpl.lastUpdated | date : "medium" }}</span>
+      </div>
+      <div class="detail-row" *ngIf="tmpl?.updatedBy || tmpl?.editedBy">
+        <label>Last Edited By:</label>
+        <span>{{ tmpl.updatedBy || tmpl.editedBy }}</span>
+      </div>
+      <div class="detail-row">
+        <label>Status:</label>
+        <span
+          class="badge"
+          [class.badge-success]="
+            (tmpl?.status || '').toLowerCase() === 'active'
+          "
+          [class.badge-warning]="
+            (tmpl?.status || '').toLowerCase() === 'draft' || !tmpl?.status
+          "
+          [class.badge-danger]="
+            (tmpl?.status || '').toLowerCase() === 'inactive'
+          "
+        >
+          {{ (tmpl?.status || "draft") | titlecase }}
+        </span>
+      </div>
+      <div class="detail-row" *ngIf="!tmpl?.dateCreated && !tmpl?.lastUpdated && !tmpl?.createdBy && !tmpl?.updatedBy && !tmpl?.editedBy">
+        <span style="color: var(--text-muted); font-style: italic;">System information not available</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Actions -->
+  <section class="actions-section">
+    <div class="action-buttons form-actions">
+      <button
+        class="btn btn-info"
+        (click)="openInstantiateModal()"
+        *ngIf="canCreate()"
+      >
+        <i class="fas fa-copy"></i>
+        Use This Template
+      </button>
+      <a
+        [routerLink]="['/cost-of-production/templates/edit', tmpl?.uuid]"
+        class="btn btn-primary"
+        *ngIf="canEdit()"
+      >
+        <i class="fas fa-edit"></i>
+        Edit Template
+      </a>
+      <a
+        [routerLink]="['/cost-of-production/templates']"
+        class="btn btn-secondary"
+      >
+        <i class="fas fa-arrow-left"></i>
+        Back to Templates
+      </a>
+    </div>
+  </section>
+
+  <!-- Instantiate Modal -->
+  <div class="modal-backdrop" *ngIf="showInstantiateModal">
+    <div class="modal-panel" style="max-width: 820px">
+      <div class="modal-header">
+        <h3>
+          <i class="fas fa-layer-group"></i> Create COP from “{{ tmpl?.name }}”
+        </h3>
+      </div>
+
+      <form
+        [formGroup]="instForm"
+        (ngSubmit)="instantiateNow()"
+        class="modal-body"
+      >
+        <div class="form-row">
+          <label>Name</label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="name"
+            placeholder="e.g., John's Farm - Sweet Pepper - 2025"
+          />
+          <small class="form-text text-muted">
+            Optional: A friendly name for this COP record
+          </small>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-row">
+            <label>District</label>
+            <select class="form-control" formControlName="districtUuid">
+              <option value="">Select district</option>
+              <option *ngFor="let d of districts" [value]="d.uuid">
+                {{ d.name }}
+              </option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Test Date</label>
+            <input
+              type="date"
+              class="form-control"
+              formControlName="testDate"
+            />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Production Unit</label>
+            <select class="form-control" formControlName="productionUnitUuid">
+              <option value="">Select unit</option>
+              <option *ngFor="let u of units" [value]="u.uuid">
+                {{ u.name }}
+              </option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Total Production</label>
+            <input
+              type="number"
+              class="form-control"
+              formControlName="totalProduction"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Production Area</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="farmSize"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="closeInstantiateModal()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="isUseTemplateDisabled()"
+          >
+            {{ isInstantiating ? "Creating…" : "Create COP" }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<ng-template #loadingTemplate>
+  <div class="loading-container">
+    <div class="spinner"></div>
+    <p>Loading template details...</p>
+  </div>
+</ng-template>
+
+<!-- ADD / EDIT INPUT MODAL -->
+<div class="modal-backdrop" *ngIf="showAddInputModal" (click)="cancelAddInput()">
+  <div class="modal-panel" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <i class="fas fa-plus-circle"></i>
+        {{ isEditingInput ? "Edit Input" : "Add Input" }}
+      </h3>
+    </div>
+
+    <form
+      *ngIf="addInputForm"
+      [formGroup]="addInputForm"
+      (ngSubmit)="submitInput()"
+      class="modal-body"
+    >
+      <!-- Search Agri Inputs Registry -->
+      <div class="ai-combobox">
+        <input
+          #aiSearch
+          class="form-control ai-input"
+          [value]="aiSearchTerm"
+          (focus)="openAiCombo()"
+          (blur)="onAiInputBlur()"
+          (input)="onAiSearchChange(aiSearch.value)"
+          (keydown)="onAiKeydown($event)"
+          autocomplete="off"
+          placeholder="Search Agri Inputs registry…"
+        />
+        <input type="hidden" formControlName="agriInputUuid" />
+        <div class="ai-results" *ngIf="aiResultsOpen">
+          <div class="ai-empty" *ngIf="aiIsLoading">Loading…</div>
+          <div class="ai-empty" *ngIf="!aiIsLoading && filteredAsaInputs.length === 0 && aiSearchTerm">
+            No results found matching "{{ aiSearchTerm }}"
+          </div>
+          <div
+            class="ai-item"
+            *ngFor="let ai of filteredAsaInputs; let i = index"
+            [class.active]="i === aiHighlighted"
+            (mousedown)="selectAi(ai, $event)"
+            (click)="$event.preventDefault(); $event.stopPropagation()"
+          >
+            <div class="ai-name">{{ ai.name }}</div>
+            <div class="ai-meta" *ngIf="ai.hierarchy">
+              {{ ai.hierarchy }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quantity + Unit -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Quantity *</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="quantity"
+          />
+        </div>
+        <div class="form-row">
+          <label>Unit *</label>
+          <select class="form-control" formControlName="unitUuid">
+            <option value="">Select unit</option>
+            <option *ngFor="let u of units" [value]="u.uuid">
+              {{ u.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Cost + Type -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Unit Cost (BZD) *</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="unitCost"
+          />
+        </div>
+        <div class="form-row">
+          <label>Cost Type *</label>
+          <select class="form-control" formControlName="costType">
+            <option *ngFor="let t of costTypes" [ngValue]="t">
+              {{ t | titlecase }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Frequency -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Frequency *</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="frequency"
+          />
+        </div>
+        <div class="form-row">
+          <label>Frequency Unit *</label>
+          <select class="form-control" formControlName="frequencyUnit">
+            <option *ngFor="let fu of frequencyUnits" [value]="fu">
+              {{ formatLabel(fu) }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dosage -->
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Dosage</label>
+          <input type="number" class="form-control" formControlName="dosage" />
+        </div>
+        <div class="form-row">
+          <label>Dosage Unit</label>
+          <select class="form-control" formControlName="dosageUnitUuid">
+            <option value="">Select unit</option>
+            <option *ngFor="let u of units" [value]="u.uuid">
+              {{ u.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-row">
+        <label>Notes</label>
+        <textarea
+          rows="2"
+          class="form-control"
+          formControlName="notes"
+        ></textarea>
+      </div>
+
+      <!-- Actions -->
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="cancelAddInput()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="isSavingInput || addInputForm.invalid"
+        >
+          {{
+            isSavingInput
+              ? "Saving…"
+              : isEditingInput
+              ? "Save Changes"
+              : "Save Input"
+          }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

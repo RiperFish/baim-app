@@ -1,0 +1,69 @@
+<div class="header">
+  <div class="header-left">
+    <button class="menu-toggle" (click)="toggleSidebar()">
+      <i class="fas fa-bars"></i>
+    </button>
+    
+    <div class="breadcrumb">
+      <!-- Home breadcrumb -->
+      <span class="breadcrumb-item">
+        <a routerLink="/agroprocessors/dashboard">Agriculture Management</a>
+      </span>
+      
+      <!-- Dynamic breadcrumbs -->
+      <ng-container *ngFor="let breadcrumb of breadcrumbs; let last = last">
+        <i class="fas fa-chevron-right breadcrumb-separator"></i>
+        <span class="breadcrumb-item" [class.current]="last">
+          <a *ngIf="!last" [routerLink]="breadcrumb.url">{{ breadcrumb.label }}</a>
+          <span *ngIf="last">{{ breadcrumb.label }}</span>
+        </span>
+      </ng-container>
+    </div>
+  </div>
+  
+  <div class="header-right" *ngIf="currentUser">
+    <div class="user-menu" (click)="toggleUserDropdown()">
+      <i class="fas fa-user-circle"></i>
+      <span class="user-name">{{ currentUser.firstName || 'Admin' }} {{ currentUser.lastName || 'User' }}</span>
+      <i class="fas fa-chevron-down dropdown-arrow"></i>
+    </div>
+    
+    <!-- User Dropdown Menu -->
+    <div class="user-dropdown" *ngIf="showUserDropdown" (click)="$event.stopPropagation()">
+      <div class="dropdown-header">
+        <div class="user-avatar">
+          <i class="fas fa-user-circle"></i>
+        </div>
+        <div class="user-info">
+          <div class="user-display-name">{{ currentUser.firstName || 'Admin' }} {{ currentUser.lastName || 'User' }}</div>
+          <div class="user-email">{{ currentUser.email || 'admin@agriculture.gov.bz' }}</div>
+          <div class="user-role">{{ currentUser.role?.displayName || 'User' }}</div>
+        </div>
+      </div>
+      
+      <div class="dropdown-divider"></div>
+      
+      <div class="dropdown-menu">
+        <a routerLink="/profile" class="dropdown-item" (click)="closeUserDropdown()">
+          <i class="fas fa-user"></i>
+          <span>My Profile</span>
+        </a>
+        <a routerLink="/settings" class="dropdown-item" (click)="closeUserDropdown()">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </a>
+        <a routerLink="/help" class="dropdown-item" (click)="closeUserDropdown()">
+          <i class="fas fa-question-circle"></i>
+          <span>Help</span>
+        </a>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item logout" (click)="logout()">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dropdown overlay -->

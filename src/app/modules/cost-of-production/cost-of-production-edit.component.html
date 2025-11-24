@@ -1,0 +1,519 @@
+<div class="dashboard-content-container">
+  <!-- Page header -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ isEditMode ? "Edit COP Record" : "Create COP Record" }}</h1>
+      <p class="page-subtitle">
+        {{
+          isEditMode
+            ? "Update production information"
+            : "Create a new Cost of Production record"
+        }}. Inputs and location (polygons) are managed from the View page after
+        saving.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-outline-secondary" (click)="downloadRegistrationForm()" title="Download printable registration form for reference">
+        <i class="fas fa-file-pdf"></i> Download Form (PDF)
+      </button>
+      <button class="btn btn-secondary" (click)="cancel()">
+        <i class="fas fa-arrow-left"></i> Back to List
+      </button>
+    </div>
+  </div>
+
+  <!-- <div class="card"> -->
+  <!-- Form header -->
+  <!-- <div class="form-header">
+      <h3>
+        <i class="fas fa-seedling"></i>
+        {{
+          isEditMode
+            ? "Edit Cost of Production"
+            : "Register New Cost of Production"
+        }}
+      </h3>
+      <p class="form-subtitle">
+        {{
+          isEditMode
+            ? "Update production information"
+            : "Create a new Cost of Production record"
+        }}. Inputs and location (polygons) are managed from the View page after
+        saving.
+      </p>
+    </div> -->
+
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <!-- Production context -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>Production Details</h3>
+      </div>
+      <div class="form-row full-width">
+        <div class="form-group">
+          <label class="form-label">
+            Name
+            <i
+              class="fas fa-question-circle help-icon"
+              title="A descriptive name for this COP record (e.g., 'John's Farm - Sweet Pepper - 2025')"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="name"
+            placeholder="e.g., John's Farm - Sweet Pepper - 2025"
+          />
+          <small class="form-text text-muted">
+            A friendly name to help identify this record
+          </small>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Commodity *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Commodity (crop/livestock) for this COP record."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="commodityUuid"
+            [ngClass]="{ 'error': isFieldInvalid('commodityUuid') }"
+            [style.border]="isFieldInvalid('commodityUuid') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('commodityUuid') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('commodityUuid') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('commodityUuid') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select commodity</option>
+            <option *ngFor="let c of commodities" [value]="c.uuid">
+              {{ c.name }}
+            </option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('commodityUuid')">
+            Commodity is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            District *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="District where this production was recorded."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="districtUuid"
+            [ngClass]="{ 'error': isFieldInvalid('districtUuid') }"
+            [style.border]="isFieldInvalid('districtUuid') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('districtUuid') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('districtUuid') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('districtUuid') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select district</option>
+            <option *ngFor="let d of districts" [value]="d.uuid">
+              {{ d.name }}
+            </option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('districtUuid')">
+            District is required
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Season *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Dry / Wet / Year-round."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="season"
+            [ngClass]="{ 'error': isFieldInvalid('season') }"
+            [style.border]="isFieldInvalid('season') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('season') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('season') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('season') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select season</option>
+            <option *ngFor="let s of seasons" [value]="s">{{ s }}</option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('season')">
+            Season is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Production System *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="E.g., System Seed, Irrigated, Rainfed, etc."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="productionSystem"
+            [ngClass]="{ 'error': isFieldInvalid('productionSystem') }"
+            [style.border]="isFieldInvalid('productionSystem') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('productionSystem') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('productionSystem') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('productionSystem') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select system</option>
+            <option *ngFor="let sys of productionSystems" [value]="sys">
+              {{ sys }}
+            </option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('productionSystem')">
+            Production system is required
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW: Cost of Production Type (same styling) -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Cost of Production Type *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Overall type for this COP (e.g., Crop, Livestock, Aquaculture, Forestry)."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="copType"
+            [ngClass]="{ 'error': isFieldInvalid('copType') }"
+            [style.border]="isFieldInvalid('copType') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('copType') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('copType') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('copType') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select type</option>
+            <option *ngFor="let t of copTypes" [value]="t">{{ t }}</option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('copType')">
+            COP type is required
+          </div>
+        </div>
+      </div>
+      <!-- /NEW -->
+    </div>
+
+    <!-- Farm characteristics -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>Farm Characteristics</h3>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Production Area Category *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Small / Medium / Large (or your configured categories)."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="farmSizeCategory"
+            [ngClass]="{ 'error': isFieldInvalid('farmSizeCategory') }"
+            [style.border]="isFieldInvalid('farmSizeCategory') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('farmSizeCategory') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('farmSizeCategory') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('farmSizeCategory') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select category</option>
+            <option *ngFor="let cat of farmSizeCategories" [value]="cat">
+              {{ cat }}
+            </option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('farmSizeCategory')">
+            Production area category is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Production Area Unit
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Production area unit (locked to Acres)."
+            ></i>
+          </label>
+          <select class="form-control" formControlName="farmSizeUnit" [disabled]="true">
+            <option value="ACRES">ACRES</option>
+          </select>
+          <small class="form-text text-muted">
+            Locked to Acres
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Status *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Set the record status."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="status"
+            [ngClass]="{ 'error': isFieldInvalid('status') }"
+            [style.border]="isFieldInvalid('status') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('status') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('status') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('status') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="draft">Draft</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Production metrics -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>Production Metrics</h3>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Production Unit
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Unit used for total production (e.g., Pound). Defaults to Pound if available."
+            ></i>
+          </label>
+          <select class="form-control" formControlName="productionUnitUuid">
+            <option value="">Select unit</option>
+            <option *ngFor="let u of units" [value]="u.uuid">
+              {{ u.name }}
+            </option>
+          </select>
+          <small class="form-help"
+            >If your Unit table lacks UUIDs for some rows, run your UUID
+            bootstrap first.</small
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Total Production
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Total production amount for this record."
+            ></i>
+          </label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="totalProduction"
+            min="0"
+            step="0.01"
+          />
+          <small class="form-help">Leave blank if unknown.</small>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Yield per Acre (auto)
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Automatically computed = Total Production / Production Area."
+            ></i>
+          </label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="yieldPerAcre"
+            step="0.01"
+            [readonly]="true"
+          />
+          <small class="form-help"
+            >Calculated automatically when production area and total production are
+              provided.</small
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Data Collector
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Name of the officer or person who collected this data."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="dataCollector"
+            placeholder="e.g., James Tun"
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Production Area (numeric) *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Numeric size of the farm area used for this production."
+            ></i>
+          </label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="farmSize"
+            min="0"
+            step="0.01"
+            [ngClass]="{ 'error': isFieldInvalid('farmSize') }"
+            [style.border]="isFieldInvalid('farmSize') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('farmSize') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('farmSize') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('farmSize') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <div class="error-message" *ngIf="isFieldInvalid('farmSize')">
+            Production area is required
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- People & dates -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>People & Dates</h3>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Farmer Name
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Optional farmer name."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="farmerName"
+            placeholder="e.g., John Doe"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Test / Survey Date
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Survey date for this record."
+            ></i>
+          </label>
+          <input type="date" class="form-control" formControlName="testDate" />
+          <small class="form-help"
+            >Saved with your local timezone offset to avoid off-by-one.</small
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Farmer Contact
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Phone or other contact info."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="farmerContact"
+            placeholder="+501-XXX-XXXX"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Farm Address
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Optional farm address."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="farmAddress"
+            placeholder="Address / Village / Town"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>Notes</h3>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Additional Notes
+          <i
+            class="fas fa-question-circle help-icon"
+            title="Any additional context about the production."
+          ></i>
+        </label>
+        <textarea
+          class="form-control"
+          rows="3"
+          formControlName="notes"
+          placeholder="Add any additional notes..."
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="cancel()">
+        Cancel
+      </button>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="isSaving"
+      >
+        <span *ngIf="isSaving" class="spinner"></span>
+        <i *ngIf="!isSaving" class="fas fa-save"></i>
+        {{
+          isSaving
+            ? isEditMode
+              ? "Updating…"
+              : "Creating…"
+            : isEditMode
+            ? "Update"
+            : "Create"
+        }}
+      </button>
+    </div>
+  </form>
+  <!-- </div> -->
+</div>

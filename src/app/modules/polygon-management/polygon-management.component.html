@@ -1,0 +1,446 @@
+<div class="polygon-management-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Polygon Management</h1>
+      <p class="page-subtitle">Create, edit, and manage area polygons for agricultural locations</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="openCreateForm()">
+        <i class="fas fa-plus"></i>
+        Create Polygon
+      </button>
+      <button class="btn btn-success" (click)="startDrawingMode()" [disabled]="isDrawingMode">
+        <i class="fas fa-draw-polygon"></i>
+        Draw on Map
+      </button>
+      <button class="btn btn-secondary" (click)="exportPolygons()">
+        <i class="fas fa-download"></i>
+        Export
+      </button>
+      <button class="btn btn-info" (click)="importPolygons()">
+        <i class="fas fa-upload"></i>
+        Import
+      </button>
+    </div>
+  </div>
+
+  <!-- Drawing Mode Notice -->
+  <div class="drawing-notice" *ngIf="isDrawingMode">
+    <div class="notice-content">
+      <div class="notice-header">
+        <h4><i class="fas fa-draw-polygon"></i> Drawing Mode Active</h4>
+        <button class="btn btn-sm btn-secondary" (click)="stopDrawingMode()">
+          <i class="fas fa-times"></i>
+          Stop Drawing
+        </button>
+      </div>
+      <p>Click on the map to start drawing your polygon. Double-click or click the first point again to complete.</p>
+    </div>
+  </div>
+
+  <!-- Interactive Map -->
+  <div class="map-section">
+    <app-google-map
+      #googleMapComponent
+      [locations]="mapLocations"
+      [height]="'500px'"
+      [title]="'Polygon Management Map'"
+      [showHeader]="true"
+      [showLegend]="true"
+      [enableDrawing]="isDrawingMode"
+      [readonly]="false"
+      (polygonCreated)="onPolygonDrawn($event)">
+    </app-google-map>
+  </div>
+
+  <!-- Create/Edit Form -->
+  <div class="form-container" *ngIf="showCreateForm || showEditForm">
+    <div class="card">
+      <div class="form-header">
+        <h3>{{ showEditForm ? 'Edit' : 'Create' }} Polygon</h3>
+        <button class="close-btn" (click)="cancelForm()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <form [formGroup]="polygonForm" (ngSubmit)="onSubmit()">
+        <!-- Basic Information -->
+        <div class="form-section">
+          <h4>Basic Information</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Polygon Name *</label>
+              <input 
+                type="text" 
+                class="form-control"
+                formControlName="name"
+                placeholder="Enter polygon name"
+                [class.error]="isFieldInvalid('name')">
+              <div class="error-message" *ngIf="isFieldInvalid('name')">
+                Polygon name is required
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status *</label>
+              <select 
+                class="form-control"
+                formControlName="status">
+                <option *ngFor="let status of statusOptions" [value]="status">
+                  {{ status | titlecase }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea 
+              class="form-control"
+              formControlName="description"
+              rows="3"
+              placeholder="Optional description of the polygon area"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Assign to Location</label>
+              <select 
+                class="form-control"
+                formControlName="locationId"
+                (change)="onLocationSelectedForAssignment($any($event.target).value)">
+                <option value="">No assignment (standalone polygon)</option>
+                <optgroup *ngFor="let type of locationTypes" [label]="type.label + ' (' + getLocationsByType(type.value).length + ')'">
+                  <option *ngFor="let location of getLocationsByType(type.value)" [value]="location.uuid">
+                    {{ location.name }} - {{ location.district }}
+                  </option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Polygon Color</label>
+              <input 
+                type="color" 
+                class="form-control color-input"
+                formControlName="color">
+            </div>
+          </div>
+        </div>
+
+        <!-- Coordinates Section -->
+        <div class="form-section">
+          <div class="section-header">
+            <h4>Polygon Coordinates</h4>
+            <button type="button" class="btn btn-sm btn-primary" (click)="addCoordinate()">
+              <i class="fas fa-plus"></i> Add Point
+            </button>
+          </div>
+
+          <div formArrayName="coordinates">
+            <div *ngFor="let coord of coordinatesArray.controls; let i = index" [formGroupName]="i" class="coordinate-item">
+              <div class="coordinate-header">
+                <h5>Point {{ i + 1 }}</h5>
+                <button 
+                  type="button" 
+                  class="btn btn-sm btn-danger" 
+                  (click)="removeCoordinate(i)"
+                  [disabled]="coordinatesArray.length <= 3">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+
+              <div class="coordinate-inputs">
+                <div class="form-group">
+                  <label>Latitude *</label>
+                  <input 
+                    type="number" 
+                    class="form-control" 
+                    formControlName="latitude"
+                    step="0.000001"
+                    placeholder="e.g., 17.2534">
+                </div>
+                <div class="form-group">
+                  <label>Longitude *</label>
+                  <input 
+                    type="number" 
+                    class="form-control" 
+                    formControlName="longitude"
+                    step="0.000001"
+                    placeholder="e.g., -88.7713">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metadata Section -->
+        <div class="form-section" formGroupName="metadata">
+          <h4>Additional Information</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Land Use</label>
+              <select class="form-control" formControlName="landUse">
+                <option value="">Select Land Use</option>
+                <option *ngFor="let use of landUseOptions" [value]="use">{{ use }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Soil Type</label>
+              <select class="form-control" formControlName="soilType">
+                <option value="">Select Soil Type</option>
+                <option *ngFor="let soil of soilTypeOptions" [value]="soil">{{ soil }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Elevation (meters)</label>
+              <input 
+                type="number" 
+                class="form-control"
+                formControlName="elevation"
+                min="0"
+                placeholder="e.g., 150">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Notes</label>
+            <textarea 
+              class="form-control"
+              formControlName="notes"
+              rows="3"
+              placeholder="Additional notes about this polygon"></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelForm()">
+            Cancel
+          </button>
+          <button 
+            type="submit" 
+            class="btn btn-primary"
+            [disabled]="polygonForm.invalid || coordinatesArray.length < 3">
+            {{ showEditForm ? 'Update' : 'Create' }} Polygon
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Polygons List -->
+  <div class="polygons-list">
+    <div class="card">
+      <div class="table-header">
+        <h3>Polygon Registry</h3>
+        <div class="search-filters">
+          <div class="filter-row">
+            <input 
+              type="text" 
+              class="form-control" 
+              placeholder="Search polygons..."
+              #searchInput
+              (input)="filterPolygons(searchInput.value, typeFilter.value, statusFilter.value, locationFilter.value)">
+            
+            <select 
+              class="form-control"
+              #typeFilter
+              (change)="filterPolygons(searchInput.value, typeFilter.value, statusFilter.value, locationFilter.value)">
+              <option value="">All Types</option>
+              <option *ngFor="let type of locationTypes" [value]="type.value">{{ type.label }}</option>
+            </select>
+            
+            <select 
+              class="form-control"
+              #statusFilter
+              (change)="filterPolygons(searchInput.value, typeFilter.value, statusFilter.value, locationFilter.value)">
+              <option value="">All Status</option>
+              <option *ngFor="let status of statusOptions" [value]="status">{{ status | titlecase }}</option>
+            </select>
+            
+            <select 
+              class="form-control"
+              #locationFilter
+              (change)="filterPolygons(searchInput.value, typeFilter.value, statusFilter.value, locationFilter.value)">
+              <option value="">All Assignments</option>
+              <option value="true">Assigned to Location</option>
+              <option value="false">Unassigned</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Polygon Name</th>
+              <th>Type</th>
+              <th>Assigned Location</th>
+              <th class="hide-mobile">Area</th>
+              <th class="hide-mobile">Points</th>
+              <th>Status</th>
+              <th class="hide-mobile">Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let polygon of filteredPolygons" class="fade-in">
+              <td>
+                <div class="polygon-info">
+                  <strong>{{ polygon.name }}</strong>
+                  <p *ngIf="polygon.description" class="polygon-description">{{ polygon.description }}</p>
+                </div>
+              </td>
+              <td>
+                <span 
+                  *ngIf="polygon.locationType"
+                  class="type-badge" 
+                  [class]="'type-' + polygon.locationType"
+                  [style.background-color]="polygon.color">
+                  <i [class]="getLocationTypeIcon(polygon.locationType)"></i>
+                  {{ polygon.locationType.replace('_', ' ') | titlecase }}
+                </span>
+                <span *ngIf="!polygon.locationType" class="type-badge type-unassigned">
+                  <i class="fas fa-question"></i>
+                  Unassigned
+                </span>
+              </td>
+              <td>
+                <span *ngIf="polygon.locationId">{{ getLocationName(polygon.locationId) }}</span>
+                <span *ngIf="!polygon.locationId" class="unassigned-text">Not assigned</span>
+              </td>
+              <td class="hide-mobile">
+                <span class="area-highlight">{{ polygon.area | number:'1.2-2' }} acres</span>
+              </td>
+              <td class="hide-mobile">
+                <span class="points-count">{{ polygon.coordinates?.length || 0 }} points</span>
+              </td>
+              <td>
+                <span 
+                  class="badge"
+                  [class.badge-success]="polygon.status === 'active'"
+                  [class.badge-warning]="polygon.status === 'draft'"
+                  [class.badge-danger]="polygon.status === 'inactive'">
+                  {{ polygon.status | titlecase }}
+                </span>
+              </td>
+              <td class="hide-mobile">{{ polygon.createdDate | date:'shortDate' }}</td>
+              <td>
+                <div class="action-buttons">
+                  <button 
+                    class="btn btn-sm btn-secondary"
+                    (click)="centerOnPolygon(polygon)"
+                    title="Center on Map">
+                    <i class="fas fa-crosshairs"></i>
+                  </button>
+                  <button 
+                    class="btn btn-sm btn-primary"
+                    (click)="openEditForm(polygon)"
+                    title="Edit Polygon">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button 
+                    *ngIf="!polygon.locationId"
+                    class="btn btn-sm btn-info"
+                    (click)="assignToLocation(polygon.uuid)"
+                    title="Assign to Location">
+                    <i class="fas fa-link"></i>
+                  </button>
+                  <button 
+                    *ngIf="polygon.locationId"
+                    class="btn btn-sm btn-warning"
+                    (click)="unassignFromLocation(polygon.uuid)"
+                    title="Unassign from Location">
+                    <i class="fas fa-unlink"></i>
+                  </button>
+                  <button 
+                    class="btn btn-sm btn-danger"
+                    (click)="deletePolygon(polygon.uuid)"
+                    title="Delete Polygon">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- Mobile Card Layout -->
+      <div class="mobile-cards">
+        <div class="mobile-card" *ngFor="let polygon of filteredPolygons">
+          <div class="mobile-card-header">
+            <div>
+              <h4 class="mobile-card-title">{{ polygon.name }}</h4>
+              <p class="mobile-card-subtitle" *ngIf="polygon.description">{{ polygon.description }}</p>
+            </div>
+            <div class="mobile-card-tags">
+              <span 
+                class="badge"
+                [class.badge-success]="polygon.status === 'active'"
+                [class.badge-warning]="polygon.status === 'draft'"
+                [class.badge-danger]="polygon.status === 'inactive'">
+                {{ polygon.status | titlecase }}
+              </span>
+            </div>
+          </div>
+          
+          <div class="mobile-card-content">
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Type</span>
+              <span class="mobile-card-value">
+                {{ polygon.locationType ? (polygon.locationType.replace('_', ' ') | titlecase) : 'Unassigned' }}
+              </span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Location</span>
+              <span class="mobile-card-value">
+                {{ polygon.locationId ? getLocationName(polygon.locationId) : 'Not assigned' }}
+              </span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Area</span>
+              <span class="mobile-card-value">{{ polygon.area | number:'1.2-2' }} acres</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Points</span>
+              <span class="mobile-card-value">{{ polygon.coordinates?.length || 0 }} coordinates</span>
+            </div>
+          </div>
+          
+          <div class="mobile-card-actions">
+            <button 
+              class="btn btn-sm btn-secondary"
+              (click)="centerOnPolygon(polygon)">
+              <i class="fas fa-crosshairs"></i>
+            </button>
+            <button 
+              class="btn btn-sm btn-primary"
+              (click)="openEditForm(polygon)">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button 
+              *ngIf="!polygon.locationId"
+              class="btn btn-sm btn-info"
+              (click)="assignToLocation(polygon.uuid)">
+              <i class="fas fa-link"></i>
+            </button>
+            <button 
+              *ngIf="polygon.locationId"
+              class="btn btn-sm btn-warning"
+              (click)="unassignFromLocation(polygon.uuid)">
+              <i class="fas fa-unlink"></i>
+            </button>
+            <button 
+              class="btn btn-sm btn-danger"
+              (click)="deletePolygon(polygon.uuid)">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

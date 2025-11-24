@@ -1,0 +1,255 @@
+<div class="view-container" *ngIf="asa(); else busy">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ asa()!.name }}</h1>
+      <p class="page-subtitle">Agri Input Details</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-primary" (click)="onEdit()">
+        <i class="fas fa-edit"></i> Edit Details
+      </button>
+      <a routerLink="/asa/list" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to List
+      </a>
+    </div>
+  </div>
+
+  <div class="details-grid">
+    <!-- Basic Information -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-leaf"></i>
+          </div>
+          Basic Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Name:</label>
+          <span>{{ asa()!.name }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Hierarchy:</label>
+          <span>{{ asa()!.hierarchy || 'Not computed' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Commodity:</label>
+          <span>
+            <i [class]="commodityIcon(asa()!.commodity?.name)" style="margin-right:6px"></i>
+            {{ asa()!.commodity?.name || 'Unassigned' }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Parent Agri Input:</label>
+          <span>{{ asa()!.parent?.name || 'Top-level' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Created:</label>
+          <span>{{ asa()?.['createdDate'] | date:'mediumDate' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Last Edited:</label>
+          <span>{{ asa()?.['editedDate']  | date:'mediumDate' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Description -->
+    <div class="detail-section" *ngIf="asa()!.description">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-file-alt"></i>
+          </div>
+          Description
+        </h3>
+      </div>
+      <div class="detail-content">
+        <p class="description-text">{{ asa()!.description }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prices -->
+  <div class="detail-section">
+    <div class="section-header">
+      <h3>
+        <div class="section-header-icon">
+          <i class="fas fa-tags"></i>
+        </div>
+        Prices
+      </h3>
+      <div class="image-actions">
+        <button class="btn btn-sm btn-primary" (click)="toggleAddPrice()">
+          <i class="fas fa-plus"></i> {{ showAddPrice() ? 'Close' : 'Add Price' }}
+        </button>
+      </div>
+    </div>
+    <div class="detail-content">
+      <!-- Add form -->
+      <form class="image-upload-section" *ngIf="showAddPrice()" [formGroup]="priceForm" (ngSubmit)="savePrice()">
+        <div class="upload-container">
+          <div class="form-row" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap:12px;">
+            <div>
+              <label>Date *</label>
+              <input type="date" class="form-control" formControlName="agriInputDate">
+            </div>
+            <div>
+              <label>Low</label>
+              <input type="number" class="form-control" formControlName="lowPrice" step="0.01">
+            </div>
+            <div>
+              <label>Average</label>
+              <input type="number" class="form-control" formControlName="averagePrice" step="0.01">
+            </div>
+            <div>
+              <label>High</label>
+              <input type="number" class="form-control" formControlName="highPrice" step="0.01">
+            </div>
+          </div>
+          <div>
+            <label>Notes</label>
+            <textarea class="form-control" rows="3" formControlName="description" placeholder="Optional notes"></textarea>
+          </div>
+          <div class="image-actions">
+            <button class="btn btn-success" type="submit" [disabled]="priceForm.invalid">
+              <i class="fas fa-save"></i> Save Price
+            </button>
+            <button class="btn btn-secondary" type="button" (click)="toggleAddPrice()">Cancel</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Table -->
+      <div class="table-responsive" *ngIf="prices().length > 0; else noPrices">
+        <table class="table">
+          <thead>
+          <tr>
+            <th>Date</th>
+            <th class="hide-mobile">Low</th>
+            <th>Average</th>
+            <th class="hide-mobile">High</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let p of prices()">
+            <td>{{ p.agriInputDate | date:'mediumDate' }}</td>
+            <td class="hide-mobile">{{ p.lowPrice ?? '—' }}</td>
+            <td>{{ p.averagePrice ?? '—' }}</td>
+            <td class="hide-mobile">{{ p.highPrice ?? '—' }}</td>
+            <td>
+              <button class="btn btn-sm btn-danger" (click)="deletePrice(p.uuid)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noPrices>
+        <div class="image-upload-section">
+          <div class="upload-area">
+            <div class="upload-label">
+              <i class="fas fa-circle-info"></i>
+              <span>No prices recorded yet</span>
+              <small>Click “Add Price” to create the first entry</small>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <!-- Traders -->
+  <div class="detail-section">
+    <div class="section-header">
+      <h3>
+        <div class="section-header-icon">
+          <i class="fas fa-people-carry-box"></i>
+        </div>
+        Traders
+      </h3>
+      <div class="image-actions">
+        <button class="btn btn-sm btn-primary" (click)="toggleAddTrader()">
+          <i class="fas fa-plus"></i> {{ showAddTrader() ? 'Close' : 'Add Trader' }}
+        </button>
+      </div>
+    </div>
+    <div class="detail-content">
+      <!-- Add form -->
+      <form class="image-upload-section" *ngIf="showAddTrader()" [formGroup]="traderForm" (ngSubmit)="saveTrader()">
+        <div class="upload-container">
+          <div class="form-row" style="display:grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:12px;">
+            <div>
+              <label>Trader *</label>
+              <input type="text" class="form-control" placeholder="Trader UUID" formControlName="traderUuid">
+              <small class="form-help">Enter the Trader UUID (hook to your trader lookup if available)</small>
+            </div>
+            <div>
+              <label>Status *</label>
+              <input type="text" class="form-control" placeholder="e.g., Approved/Pending" formControlName="status">
+            </div>
+          </div>
+          <div>
+            <label>Notes</label>
+            <textarea class="form-control" rows="3" formControlName="description" placeholder="Optional notes"></textarea>
+          </div>
+          <div class="image-actions">
+            <button class="btn btn-success" type="submit" [disabled]="traderForm.invalid">
+              <i class="fas fa-save"></i> Save Trader Link
+            </button>
+            <button class="btn btn-secondary" type="button" (click)="toggleAddTrader()">Cancel</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Table -->
+      <div class="table-responsive" *ngIf="traders().length > 0; else noTraders">
+        <table class="table">
+          <thead>
+          <tr>
+            <th>Trader</th>
+            <th>Status</th>
+            <th class="hide-mobile">Notes</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let t of traders()">
+            <td>{{ t.trader?.name || '—' }}</td>
+            <td>{{ t.status || '—' }}</td>
+            <td class="hide-mobile">{{ t.description || '—' }}</td>
+            <td>
+              <button class="btn btn-sm btn-danger" (click)="deleteTrader(t.uuid)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noTraders>
+        <div class="image-upload-section">
+          <div class="upload-area">
+            <div class="upload-label">
+              <i class="fas fa-circle-info"></i>
+              <span>No traders linked yet</span>
+              <small>Click “Add Trader” to create the first link</small>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>
+
+<ng-template #busy>
+  <div class="view-container">
+    <div class="page-header">
+      <div class="page-title"><h1>Loading…</h1></div>
+    </div>
+  </div>
+</ng-template>

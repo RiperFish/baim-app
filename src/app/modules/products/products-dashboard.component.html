@@ -1,0 +1,248 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Products Dashboard</h1>
+      <p class="page-subtitle">
+        Overview of agricultural products and specifications
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/products/list" class="btn">
+        <i class="fas fa-list"></i>
+        View All Products
+      </a>
+
+      <a routerLink="/products/help" class="btn">
+        <i class="fas fa-question-circle"></i>
+        Help
+      </a>
+      <a routerLink="/products/reports" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Reports & Analytics
+      </a>
+      <a routerLink="/products/create" class="btn btn-success">
+        <i class="fas fa-plus"></i>
+        Register New
+      </a>
+    </div>
+  </div>
+
+  <!-- Quick Statistics -->
+  <section class="quick-stats">
+    <div class="stats-grid">
+      <div class="stats-card fade-in" style="background: #bff0db90">
+        <div class="stat-card-title">
+          <div class="stat-icon products">
+            <i class="fas fa-box"></i>
+          </div>
+          <div class="stat-label">Total Products</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalProducts }}</div>
+          <div class="stat-detail">Registered in system</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #fae0c190">
+        <div class="stat-card-title">
+          <div class="stat-icon active">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-label">Active Products</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ activeProducts }}</div>
+          <div class="stat-detail">Currently available</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #f3c5c590">
+        <div class="stat-card-title">
+          <div class="stat-icon plants">
+            <i class="fas fa-tags"></i>
+          </div>
+          <div class="stat-label">Product Categories</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ uniqueCategories }}</div>
+          <div class="stat-detail">Different types</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #d5d2fe90">
+        <div class="stat-card-title">
+          <div class="stat-icon linked">
+            <i class="fas fa-link"></i>
+          </div>
+          <div class="stat-label">Linked to Processors</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ linkedProducts }}</div>
+          <div class="stat-detail">Active connections</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Activity -->
+  <section class="recent-activity">
+    <div class="activity-grid">
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-clock"></i>
+            </div>
+            Recent Products
+          </h3>
+        </div>
+        <div class="card-content card-table-container">
+          <table style="width: 100%">
+            <thead>
+              <th>Product</th>
+              <th>Type</th>
+              <th>Category</th>
+              <th>Added</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </thead>
+            <tbody>
+              <tr *ngFor="let product of recentProducts">
+                <td>{{ product.productName }}</td>
+                <td>{{ product.productType }}</td>
+                <td>{{ product.category }}</td>
+                <td>{{ product.createdDate | date : "shortDate" }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-success]="
+                      (product.status || '').toLowerCase() === 'active'
+                    "
+                    [class.badge-warning]="
+                      (product.status || '').toLowerCase() === 'pending'
+                    "
+                    [class.badge-danger]="
+                      (product.status || '').toLowerCase() === 'inactive'
+                    "
+                  >
+                    <div class="badge-dot"></div>
+                    {{ product.status | titlecase }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <a
+                      [routerLink]="['/products/view', product.uuid]"
+                      class="btn"
+                    >
+                      <i class="fas fa-eye"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="empty-state" *ngIf="recentProducts.length === 0">
+            <i class="fas fa-box-open"></i>
+            <p>No recent products</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-chart-pie"></i>
+            </div>
+            Category Distribution
+          </h3>
+        </div>
+
+        <div class="card-content card-table-container">
+          <table style="width: 100%">
+            <thead>
+              <th>Category</th>
+              <th>Count</th>
+              <th>%</th>
+              <!-- <th>Percentage</th> -->
+            </thead>
+            <tbody>
+              <tr *ngFor="let category of categoryData">
+                <td>{{ category.name }}</td>
+                <td>{{ category.count }} products</td>
+                <td>
+                  <div class="category-percentage">
+                    {{ category.percentage | number : "1.0-0" }}%
+                  </div>
+                  <div class="category-bar">
+                    <div
+                      class="category-fill"
+                      [style.width.%]="category.percentage"
+                    ></div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="category-chart" style="display: none">
+            <div class="category-item" *ngFor="let category of categoryData">
+              <div class="category-info">
+                <span class="category-name">{{ category.name }}</span>
+                <span class="category-count"
+                  >{{ category.count }} products</span
+                >
+              </div>
+              <div class="category-bar">
+                <div
+                  class="category-fill"
+                  [style.width.%]="category.percentage"
+                ></div>
+              </div>
+              <div class="category-percentage">
+                {{ category.percentage | number : "1.0-0" }}%
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="quick-actions" style="display: none">
+    <div class="actions-grid">
+      <a routerLink="/products/create" class="action-card primary">
+        <div class="action-icon">
+          <i class="fas fa-plus"></i>
+        </div>
+        <div class="action-content">
+          <h3>Register New Product</h3>
+          <p>Add a new product to the registry</p>
+        </div>
+      </a>
+
+      <a routerLink="/products/list" class="action-card secondary">
+        <div class="action-icon">
+          <i class="fas fa-list"></i>
+        </div>
+        <div class="action-content">
+          <h3>Browse All Products</h3>
+          <p>View and manage all registered products</p>
+        </div>
+      </a>
+
+      <a routerLink="/products/reports" class="action-card info">
+        <div class="action-icon">
+          <i class="fas fa-chart-bar"></i>
+        </div>
+        <div class="action-content">
+          <h3>View Analytics</h3>
+          <p>Detailed reports and insights</p>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,555 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Nurseries Registry</h1>
+      <p class="page-subtitle">Manage plant nurseries and seedling suppliers</p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/nursery/dashboard" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Dashboard
+      </a>
+
+      <a routerLink="/nursery/produced-plants" class="btn">
+        <i class="fas fa-seedling"></i>
+        Plant Production
+      </a>
+
+      <button
+        class="btn btn-outline-secondary"
+        (click)="downloadRegistrationForm()"
+        title="Download printable registration form"
+      >
+        <i class="fas fa-file-pdf"></i>
+        Download Form (PDF)
+      </button>
+
+      <a
+        *ngIf="canCreateNursery()"
+        routerLink="/nursery/create"
+        class="btn btn-success"
+      >
+        <i class="fas fa-plus"></i>
+        Register New
+      </a>
+    </div>
+  </div>
+
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button
+        class="btn btn-sm"
+        (click)="clearFilters(searchInput, districtFilter, typeFilter, ownershipTypeFilter, operationTypeFilter, scaleFilter, businessModelFilter)"
+      >
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+    <!-- Search and Filter Section -->
+    <div class="search-filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Name</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by name..."
+            #searchInput
+            (input)="onSearchInput(searchInput.value)"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Districts</label>
+          <select
+            class="form-control"
+            #districtFilter
+            (change)="
+              filterNurseries(
+                searchInput.value,
+                districtFilter.value,
+                ownershipTypeFilter.value,
+                scaleFilter.value,
+                businessModelFilter.value,
+                typeFilter.value,
+                operationTypeFilter.value
+              )
+            "
+          >
+            <option value="">All Districts</option>
+            <option *ngFor="let district of districts" [value]="district">
+              {{ district }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Type</label>
+          <select
+            class="form-control"
+            #typeFilter
+            (change)="
+              filterNurseries(
+                searchInput.value,
+                districtFilter.value,
+                ownershipTypeFilter.value,
+                scaleFilter.value,
+                businessModelFilter.value,
+                typeFilter.value,
+                operationTypeFilter.value
+              )
+            "
+          >
+            <option value="">All Types</option>
+            <option *ngFor="let type of types" [value]="type">
+              {{ formatStringToCapitalized(type) }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Ownership Types</label>
+          <select
+            class="form-control"
+            #ownershipTypeFilter
+            (change)="
+              filterNurseries(
+                searchInput.value,
+                districtFilter.value,
+                ownershipTypeFilter.value,
+                scaleFilter.value,
+                businessModelFilter.value,
+                typeFilter.value,
+                operationTypeFilter.value
+              )
+            "
+          >
+            <option value="">All Ownership Types</option>
+            <option
+              *ngFor="let ownership of ownershipTypes"
+              [value]="ownership"
+            >
+              {{ formatStringToCapitalized(ownership) }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Operation Type</label>
+          <select
+            class="form-control"
+            #operationTypeFilter
+            (change)="
+              filterNurseries(
+                searchInput.value,
+                districtFilter.value,
+                ownershipTypeFilter.value,
+                scaleFilter.value,
+                businessModelFilter.value,
+                typeFilter.value,
+                operationTypeFilter.value
+              )
+            "
+          >
+            <option value="">All Operation Types</option>
+            <option *ngFor="let opType of operationTypes" [value]="opType">
+              {{ opType }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Scales</label>
+          <select
+            class="form-control"
+            #scaleFilter
+            (change)="
+              filterNurseries(
+                searchInput.value,
+                districtFilter.value,
+                ownershipTypeFilter.value,
+                scaleFilter.value,
+                businessModelFilter.value,
+                typeFilter.value,
+                operationTypeFilter.value
+              )
+            "
+          >
+            <option value="">All Scales</option>
+            <option *ngFor="let scale of scales" [value]="scale">
+              {{ formatStringToCapitalized(scale )}}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Business Models</label>
+          <select
+            class="form-control"
+            #businessModelFilter
+            (change)="
+              filterNurseries(
+                searchInput.value,
+                districtFilter.value,
+                ownershipTypeFilter.value,
+                scaleFilter.value,
+                businessModelFilter.value,
+                typeFilter.value,
+                operationTypeFilter.value
+              )
+            "
+          >
+            <option value="">All Business Models</option>
+            <option *ngFor="let model of businessModels" [value]="model">
+              {{ formatStringToCapitalized(model) }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nurseries List -->
+  <div class="nurseries-list">
+    <div class="table-container">
+      <div class="table-header">
+        <h3>
+          Registered Nurseries
+          <span *ngIf="!loading"
+            >({{ totalCount }} total, showing
+            {{ filteredNurseries.length }})</span
+          >
+          <span *ngIf="loading">Loading...</span>
+        </h3>
+        <div class="pagination-controls-top" *ngIf="!loading && totalPages > 1">
+          <select
+            class="form-control page-size-select"
+            [value]="pageSize"
+            (change)="changePageSize(+$any($event.target).value)"
+          >
+            <option [value]="10">10 per page</option>
+            <option [value]="20">20 per page</option>
+            <option [value]="50">50 per page</option>
+            <option [value]="100">100 per page</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive" *ngIf="!loading">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nursery Name</th>
+              <th>Contact Person</th>
+              <th>District</th>
+              <th>Scale</th>
+              <th class="hide-mobile">Area (acres)</th>
+              <th class="hide-mobile">Species Count</th>
+              <th class="hide-mobile">Total Plants</th>
+              <th>Approval Status</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let nursery of filteredNurseries" class="fade-in">
+              <td>
+                <div class="nursery-info">
+                  {{ nursery.nameOfNursery }}
+                  <small>{{ nursery.ownerOperatorName }}</small>
+                </div>
+              </td>
+              <td>
+                <div class="contact-person">
+                  {{ nursery.contactPerson }}<br />
+                  <small>{{ nursery.phoneNumber }}</small>
+                </div>
+              </td>
+              <td>{{ getDistrictName(nursery.district) }}</td>
+              <td>{{ nursery.scale }}</td>
+              <td class="hide-mobile">
+                <span class="area-highlight">{{
+                  nursery.sizeAcreage | number : "1.1-1"
+                }}</span>
+              </td>
+              <td class="hide-mobile">
+                <span class="species-count"
+                  >{{ getUniqueSpeciesCount(nursery) }} species</span
+                >
+              </td>
+              <td class="hide-mobile">
+                <span class="plants-count"
+                  >{{ getTotalPlantsCount(nursery) | number }} plants</span
+                >
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-success]="
+                    (nursery.approvalStatus || '').toLowerCase() === 'approved'
+                  "
+                  [class.badge-warning]="
+                    !nursery.approvalStatus ||
+                    (nursery.approvalStatus || '').toLowerCase() === 'pending'
+                  "
+                  [class.badge-danger]="
+                    (nursery.approvalStatus || '').toLowerCase() ===
+                      'rejected' ||
+                    (nursery.approvalStatus || '').toLowerCase() === 'inactive'
+                  "
+                  [class.badge-revision]="
+                    nursery.approvalStatus === 'revision_requested'
+                  "
+                >
+                  <div class="badge-dot"></div>
+                  {{
+                    nursery.approvalStatus === "revision_requested"
+                      ? "Revision Requested"
+                      : (nursery.approvalStatus | titlecase) || "Pending"
+                  }}
+                </span>
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-success]="nursery.status === 'active'"
+                  [class.badge-warning]="nursery.status === 'pending'"
+                  [class.badge-danger]="nursery.status === 'inactive'"
+                >
+                  <div class="badge-dot"></div>
+                  {{ nursery.status | titlecase }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <!-- Certificate generation -->
+                  <!--        <button
+                    *ngIf="nursery.approvalStatus === 'approved'"
+                    class="btn btn-sm btn-info"
+                    (click)="generateCertificate(nursery.uuid)"
+                    title="Generate Certificate">
+                    <i class="fas fa-certificate"></i>
+                  </button>
+                  -->
+                  <!-- Standard actions -->
+                  <button
+                    class="btn btn-sm"
+                    [routerLink]="['/nursery/view', nursery.uuid]"
+                    title="View Details"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button
+                    *ngIf="canEditNursery()"
+                    class="btn btn-sm btn-secondary"
+                    [routerLink]="['/nursery/edit', nursery.uuid]"
+                    title="Edit"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button
+                    *ngIf="
+                      canApprove() && nursery.approvalStatus === 'approved'
+                    "
+                    class="btn btn-sm"
+                    [class.btn-warning]="nursery.status === 'active'"
+                    [class.btn-success]="nursery.status === 'inactive'"
+                    (click)="
+                      updateStatus(
+                        nursery.uuid,
+                        nursery.status === 'active' ? 'inactive' : 'active'
+                      )
+                    "
+                    [title]="
+                      nursery.status === 'active' ? 'Deactivate' : 'Activate'
+                    "
+                  >
+                    <i
+                      class="fas"
+                      [class.fa-pause]="nursery.status === 'active'"
+                      [class.fa-play]="nursery.status === 'inactive'"
+                    ></i>
+                  </button>
+                  <button
+                    *ngIf="canDeleteNursery()"
+                    class="btn btn-sm btn-danger"
+                    (click)="deleteNursery(nursery.uuid)"
+                    title="Delete"
+                  >
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredNurseries.length === 0">
+              <td colspan="9" class="no-data">
+                No nurseries found matching your criteria.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="loading-spinner" *ngIf="loading">
+        <div class="spinner"></div>
+        <p>Loading nurseries...</p>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container" *ngIf="!loading && totalPages > 1">
+        <div class="pagination-info">
+          Showing {{ currentPage * pageSize + 1 }} to
+          {{ Math.min((currentPage + 1) * pageSize, totalCount) }} of
+          {{ totalCount }} nurseries
+        </div>
+        <div class="pagination-controls">
+          <button
+            class="btn btn-sm"
+            [disabled]="currentPage === 0"
+            (click)="previousPage()"
+            title="Previous page"
+          >
+            <i class="fas fa-chevron-left"></i> Previous
+          </button>
+
+          <div class="page-numbers">
+            <button
+              *ngFor="let page of getPageNumbers()"
+              class="btn btn-sm"
+              [class.btn-primary]="page === currentPage"
+              [class.disabled]="page === -1"
+              (click)="page >= 0 && goToPage(page)"
+              [disabled]="page === -1"
+            >
+              {{ page === -1 ? "..." : page + 1 }}
+            </button>
+          </div>
+
+          <button
+            class="btn btn-sm"
+            [disabled]="currentPage >= totalPages - 1"
+            (click)="nextPage()"
+            title="Next page"
+          >
+            Next <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Card Layout -->
+      <div class="mobile-cards" *ngIf="!loading">
+        <div class="mobile-card" *ngFor="let nursery of filteredNurseries">
+          <div class="mobile-card-header">
+            <div>
+              <h4 class="mobile-card-title">{{ nursery.nameOfNursery }}</h4>
+              <p class="mobile-card-subtitle">
+                {{ nursery.ownerOperatorName }}
+              </p>
+            </div>
+            <div class="mobile-card-tags">
+              <span
+                class="badge"
+                [class.badge-success]="nursery.status === 'active'"
+                [class.badge-warning]="nursery.status === 'pending'"
+                [class.badge-danger]="nursery.status === 'inactive'"
+              >
+                {{ nursery.status | titlecase }}
+              </span>
+              <span
+                class="badge"
+                [class.badge-success]="
+                  (nursery.approvalStatus || '').toLowerCase() === 'approved'
+                "
+                [class.badge-warning]="
+                  !nursery.approvalStatus ||
+                  (nursery.approvalStatus || '').toLowerCase() === 'pending'
+                "
+                [class.badge-danger]="
+                  (nursery.approvalStatus || '').toLowerCase() === 'rejected' ||
+                  (nursery.approvalStatus || '').toLowerCase() === 'inactive'
+                "
+                [class.badge-revision]="
+                  nursery.approvalStatus === 'revision_requested'
+                "
+              >
+                <div class="badge-dot"></div>
+                {{
+                  nursery.approvalStatus === "revision_requested"
+                    ? "Revision Requested"
+                    : (nursery.approvalStatus | titlecase) || "Pending"
+                }}
+              </span>
+            </div>
+          </div>
+
+          <div class="mobile-card-content">
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">District</span>
+              <span class="mobile-card-value">{{
+                getDistrictName(nursery.district)
+              }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Scale</span>
+              <span class="mobile-card-value">{{ nursery.scale }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Area</span>
+              <span class="mobile-card-value"
+                >{{ nursery.sizeAcreage | number : "1.1-1" }} acres</span
+              >
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Species</span>
+              <span class="mobile-card-value">{{
+                getUniqueSpeciesCount(nursery)
+              }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Plants</span>
+              <span class="mobile-card-value">{{
+                getTotalPlantsCount(nursery) | number
+              }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Contact</span>
+              <span class="mobile-card-value">{{ nursery.contactPerson }}</span>
+            </div>
+          </div>
+
+          <div class="mobile-card-actions">
+            <button
+              class="btn btn-sm"
+              [routerLink]="['/nursery/view', nursery.uuid]"
+            >
+              <i class="fas fa-eye"></i>
+            </button>
+            <button
+              *ngIf="canEditNursery()"
+              class="btn btn-sm btn-secondary"
+              [routerLink]="['/nursery/edit', nursery.uuid]"
+            >
+              <i class="fas fa-edit"></i>
+            </button>
+            <button
+              *ngIf="canDeleteNursery()"
+              class="btn btn-sm btn-danger"
+              (click)="deleteNursery(nursery.uuid)"
+            >
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="no-data" *ngIf="filteredNurseries.length === 0">
+          No nurseries found matching your criteria.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

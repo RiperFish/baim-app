@@ -1,0 +1,191 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>COP Templates</h1>
+      <p class="page-subtitle">
+        Create, organize, and reuse cost of production setups
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/cost-of-production/dashboard" class="btn">
+        <i class="fas fa-chart-bar"></i> Dashboard
+      </a>
+      <a *ngIf="canCreate()" class="btn btn-primary" (click)="create()">
+        <i class="fas fa-plus"></i> New Template
+      </a>
+    </div>
+  </div>
+
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+    </div>
+    <div class="search-filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Type to search</label>
+          <input
+            class="form-control"
+            type="text"
+            placeholder="Search by name or notes…"
+            [(ngModel)]="q"
+            (input)="applyFilters()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Commodity</label>
+          <select
+            class="form-control"
+            [(ngModel)]="commodityUuid"
+            (change)="applyFilters()"
+          >
+            <option value="">All Commodities</option>
+            <option *ngFor="let c of commodities" [value]="c.uuid">
+              {{ c.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>COP Type</label>
+          <select
+            class="form-control"
+            [(ngModel)]="copType"
+            (change)="applyFilters()"
+          >
+            <option value="">All COP Types</option>
+            <option *ngFor="let t of copTypes" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>System</label>
+          <select
+            class="form-control"
+            [(ngModel)]="productionSystem"
+            (change)="applyFilters()"
+          >
+            <option value="">All Systems</option>
+            <option *ngFor="let p of productionSystems" [value]="p">
+              {{ p }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Season</label>
+          <select
+            class="form-control"
+            [(ngModel)]="season"
+            (change)="applyFilters()"
+          >
+            <option value="">All Seasons</option>
+            <option *ngFor="let s of seasons" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Status</label>
+          <select
+            class="form-control"
+            [(ngModel)]="status"
+            (change)="applyFilters()"
+          >
+            <option value="">All Status</option>
+            <option *ngFor="let st of statuses" [value]="st">{{ st }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="table-container">
+    <div class="table-header">
+      <h3>Templates ({{ filtered.length }})</h3>
+      <button
+        class="btn btn-sm btn-secondary"
+        (click)="applyFilters()"
+        title="Refresh"
+      >
+        <i class="fas fa-sync"></i>
+      </button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="min-width: 220px">Template</th>
+            <th>Commodity</th>
+            <th>Tags</th>
+            <th class="hide-mobile">Notes</th>
+            <th>Status</th>
+            <th style="width: 140px">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of filtered">
+            <td class="cop-info">
+              <strong>{{ t.name }}</strong>
+              <small class="text-muted">{{
+                t.createdBy || t.updatedBy || ""
+              }}</small>
+            </td>
+            <td>{{ t?.commodity?.name || "—" }}</td>
+            <td>{{ getTags(t) || "—" }}</td>
+            <td class="hide-mobile">
+              <small class="text-muted">{{ t.notes || "—" }}</small>
+            </td>
+            <td>
+              <span [ngClass]="getStatusBadgeClass(t)">
+                {{ t.status || "DRAFT" | titlecase }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <a
+                  class="btn btn-sm"
+                  [routerLink]="['/cost-of-production/templates/view', t.uuid]"
+                  title="View"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+
+                <a
+                  class="btn btn-sm btn-secondary"
+                  (click)="edit(t)"
+                  title="Edit"
+                >
+                  <i class="fas fa-edit"></i>
+                </a>
+
+                <button
+                  *ngIf="canDelete()"
+                  class="btn btn-sm btn-danger"
+                  (click)="delete(t)"
+                  title="Delete"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="!isLoading && filtered.length === 0">
+            <td colspan="6" class="no-data">No templates found.</td>
+          </tr>
+          <tr *ngIf="isLoading">
+            <td colspan="6">
+              <div class="loading"><span class="spinner"></span> Loading…</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

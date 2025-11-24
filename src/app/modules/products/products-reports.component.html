@@ -1,0 +1,421 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Products Reports & Analytics</h1>
+      <p class="page-subtitle">
+        Comprehensive analysis and reporting for agricultural products and
+        specifications
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/products/dashboard" class="btn">
+        <i class="fas fa-arrow-left"></i>
+        Back to Dashboard
+      </a>
+    </div>
+  </div>
+
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button class="btn btn-sm" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+
+    <div class="filter-content">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Search</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by name, description, or category..."
+            [(ngModel)]="searchTerm"
+            (input)="applyFilters()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Category</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedCategory"
+            (change)="applyFilters()"
+          >
+            <option value="">All Categories</option>
+            <option *ngFor="let category of categories" [value]="category">
+              {{ category }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Product Type</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedType"
+            (change)="applyFilters()"
+          >
+            <option value="">All Types</option>
+            <option *ngFor="let type of productTypes" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Status</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedStatus"
+            (change)="applyFilters()"
+          >
+            <option value="">All Status</option>
+            <option *ngFor="let status of statusOptions" [value]="status">
+              {{ status | titlecase }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-toggles">
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showOnlyLinked"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Only linked to processors
+        </label>
+      </div>
+    </div>
+  </div>
+  <!-- Filter Controls -->
+  <section class="filter-section">
+    <!-- Main Reports Content -->
+    <div id="reports-content">
+      <!-- Summary Statistics -->
+      <section class="summary-stats">
+        <h3 class="section-title">Summary Statistics</h3>
+        <div class="stats-grid">
+          <div class="stats-card" style="background: #bff0db90">
+            <div class="stat-card-title">
+              <div class="stat-icon products">
+                <i class="fas fa-box"></i>
+              </div>
+              <div class="stat-label">Total Products</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ totalProducts }}</div>
+              <div class="stat-detail">
+                {{
+                  filteredProducts.length !== totalProducts
+                    ? "Filtered from " + allProducts.length
+                    : "Registered products"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #d5d2fe90">
+            <div class="stat-card-title">
+              <div class="stat-icon linked">
+                <i class="fas fa-link"></i>
+              </div>
+              <div class="stat-label">Linked Products</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ linkedProducts }}</div>
+              <div class="stat-detail">
+                {{ linkagePercentage | number : "1.0-0" }}% linkage rate
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #f3c5c590">
+            <div class="stat-card-title">
+              <div class="stat-icon linked">
+                <i class="fas fa-tags"></i>
+              </div>
+              <div class="stat-label">Product Categories</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ uniqueCategories }}</div>
+              <div class="stat-detail">{{ uniqueTypes }} product types</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Category Analysis -->
+      <section class="category-analysis">
+        <h3 class="section-title">Category Analysis</h3>
+        <div class="analysis-card">
+          <!-- <h4>Processors by District</h4> -->
+          <div class="analysis-card-header">
+            <h3>Categories details</h3>
+          </div>
+          <div class="analysis-card-content">
+            <table style="width: 100%">
+              <thead>
+                <th>Category</th>
+                <th>Products</th>
+                <th>Active products</th>
+                <th>Linked to Processors</th>
+                <th>Linkage rate</th>
+                <!-- <th>Percentage</th> -->
+              </thead>
+              <tbody>
+                <tr *ngFor="let report of categoryReports">
+                  <td>{{ report.category }}</td>
+                  <td>{{ report.productCount }}</td>
+                  <td>{{ report.activeCount }}</td>
+                  <td>{{ report.linkedCount }}</td>
+                  <td>{{ report.linkagePercentage | number : "1.1-1" }}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="category-grid" style="display: none">
+          <div class="category-card" *ngFor="let report of categoryReports">
+            <div class="category-header">
+              <div class="category-icon">
+                <i [class]="getCategoryIcon(report.category)"></i>
+              </div>
+              <div class="category-info">
+                <h4>{{ report.category }}</h4>
+                <p>{{ report.productCount }} products</p>
+              </div>
+            </div>
+            <div class="category-details">
+              <div class="detail-item">
+                <span class="detail-label">Active Products:</span>
+                <span class="detail-value">{{ report.activeCount }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Linked to Processors:</span>
+                <span class="detail-value">{{ report.linkedCount }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Linkage Rate:</span>
+                <span class="detail-value"
+                  >{{ report.linkagePercentage | number : "1.1-1" }}%</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Product Type Analysis -->
+      <section class="type-analysis">
+        <h3 class="section-title">Product Type Analysis</h3>
+        <div class="analysis-card">
+          <!-- <h4>Processors by District</h4> -->
+          <div class="analysis-card-header">
+            <h3>Types details</h3>
+          </div>
+          <div class="analysis-card-content">
+            <table style="width: 100%">
+              <thead>
+                <th>Type</th>
+                <th>Products</th>
+                <th>%</th>
+                <th>Linked to Processors</th>
+                <th>Linkage rate</th>
+                <!-- <th>Percentage</th> -->
+              </thead>
+              <tbody>
+                <tr *ngFor="let report of typeReports">
+                  <td>{{ report.type }}</td>
+                  <td>{{ report.productCount }}</td>
+                  <td>{{ report.percentage | number : "1.1-1" }}%</td>
+                  <td>{{ report.linkedCount }}</td>
+                  <td>
+                    <div class="type-percentage">
+                      <div class="percentage-bar">
+                        <div
+                          class="percentage-fill"
+                          [style.width.%]="report.percentage"
+                        ></div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="type-grid" style="display: none">
+          <div class="type-card" *ngFor="let report of typeReports">
+            <div class="type-header">
+              <div class="type-icon">
+                <i [class]="getProductTypeIcon(report.type)"></i>
+              </div>
+              <div class="type-info">
+                <h4>{{ report.type }}</h4>
+                <p>
+                  {{ report.productCount }} products ({{
+                    report.percentage | number : "1.1-1"
+                  }}%)
+                </p>
+              </div>
+            </div>
+            <div class="type-details">
+              <div class="detail-item">
+                <span class="detail-label">Linked to Processors:</span>
+                <span class="detail-value">{{ report.linkedCount }}</span>
+              </div>
+            </div>
+            <div class="type-percentage">
+              <div class="percentage-bar">
+                <div
+                  class="percentage-fill"
+                  [style.width.%]="report.percentage"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Section -->
+      <section class="charts-section">
+        <div class="charts-header">
+          <h3 class="section-title">Visual Analytics</h3>
+          <p class="charts-description">
+            Comprehensive charts and data visualizations for product analysis
+          </p>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Products by Category</h4>
+              <p class="chart-description">
+                Distribution of products across different categories
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="categoryChartData"
+                [options]="categoryChartOptions"
+                type="bar"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Products by Type</h4>
+              <p class="chart-description">
+                Breakdown of different product types
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="typeChartData"
+                [options]="typeChartOptions"
+                type="pie"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Product Linkage Status</h4>
+              <p class="chart-description">
+                Products linked vs not linked to processors
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="linkageChartData"
+                [options]="linkageChartOptions"
+                type="doughnut"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Product Status Distribution</h4>
+              <p class="chart-description">
+                Active, inactive, and pending products
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="statusChartData"
+                [options]="statusChartOptions"
+                type="pie"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <!-- Export Section -->
+  <section class="export-section">
+    <div class="export-content">
+      <h3>Export & Download Options</h3>
+      <p>
+        Generate reports in multiple formats for analysis, planning, and
+        business development
+      </p>
+
+      <div class="export-categories">
+        <div class="export-category">
+          <h4><i class="fas fa-file-csv"></i> CSV Data Exports</h4>
+          <p>Raw data for spreadsheet analysis and further processing</p>
+          <div class="export-buttons">
+            <button class="btn btn-primary" (click)="exportProductsListCsv()">
+              <i class="fas fa-box"></i>
+              Products List
+            </button>
+            <button class="btn btn-primary" (click)="exportLinkedProductsCsv()">
+              <i class="fas fa-link"></i>
+              Linked Products
+            </button>
+            <button class="btn btn-primary" (click)="exportSummaryDataCsv()">
+              <i class="fas fa-chart-line"></i>
+              Summary Statistics
+            </button>
+          </div>
+        </div>
+
+        <div class="export-category">
+          <h4><i class="fas fa-file-pdf"></i> PDF Reports</h4>
+          <p>Formatted reports for printing and official documentation</p>
+          <div class="export-buttons">
+            <button class="btn btn-success" (click)="exportFullReportPdf()">
+              <i class="fas fa-file-alt"></i>
+              Comprehensive Report
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

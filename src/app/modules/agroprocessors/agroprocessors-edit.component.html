@@ -1,0 +1,681 @@
+<div class="dashboard-content-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ isEditMode ? "Edit" : "Register New" }} Agroprocessor</h1>
+      <p class="page-subtitle">
+        {{
+          isEditMode
+            ? "Update agroprocessor information"
+            : "Add a new agroprocessor to the registry"
+        }}
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn " (click)="downloadRegistrationForm()" title="Download printable registration form for reference">
+        <i class="fas fa-file-pdf"></i> Download Form (PDF)
+      </button>
+      <button
+        *ngIf="isEditMode"
+        class="btn btn-secondary"
+        (click)="goBackToView()"
+      >
+        <i class="fas fa-arrow-left"></i> Back to View
+      </button>
+      <button *ngIf="!isEditMode" class="btn " (click)="goBack()">
+        <i class="fas fa-arrow-left"></i> Back to List
+      </button>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <form
+    [formGroup]="agroForm"
+    (ngSubmit)="onSubmit()"
+    *ngIf="canViewAgroprocessor()"
+  >
+    <!-- ================= BASIC INFORMATION ================= -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-warehouse"></i>
+          </div>
+          Basic Information
+          <i
+            class="fa fa-question-circle text-success"
+            title="Provide the basic identifying and contact details for this agroprocessor."
+          ></i>
+        </h3>
+        <p class="form-help-text">
+          Enter the general information such as company name, contact person,
+          and communication details.
+        </p>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" [ngClass]="{ 'has-error': isFieldInvalid('nameOfAgroprocessor') }">
+          <label class="form-label">
+            Name of Agroprocessor <span class="text-danger">*</span>
+            <i
+              class="fa fa-question-circle text-success"
+              title="Official registered or trade name of the agroprocessing business."
+            ></i>
+          </label>
+          <input formControlName="nameOfAgroprocessor" type="text" class="form-control"
+                 [ngClass]="{ 'error': isFieldInvalid('nameOfAgroprocessor') }"
+                 [style.border]="isFieldInvalid('nameOfAgroprocessor') ? '2px solid #dc3545' : null"
+                 [style.border-color]="isFieldInvalid('nameOfAgroprocessor') ? '#dc3545' : null"
+                 [style.background-color]="isFieldInvalid('nameOfAgroprocessor') ? '#fff5f5' : null"
+                 [style.box-shadow]="isFieldInvalid('nameOfAgroprocessor') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                 placeholder="e.g., Belize Fruit Processors Ltd." required />
+          <div class="invalid-feedback" *ngIf="isFieldInvalid('nameOfAgroprocessor')">
+            This field is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Registration Number
+            <i
+              class="fa fa-question-circle text-success"
+              title="Government or company registration ID if applicable."
+            ></i>
+          </label>
+          <input
+            formControlName="registrationNumber"
+            type="text"
+            class="form-control"
+            placeholder="e.g., REG-2024-0021"
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Contact Person
+            <i
+              class="fa fa-question-circle text-success"
+              title="Name of the main contact person or manager."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="contactPerson"
+            placeholder="e.g., Maria Lopez"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Phone Number
+            <i
+              class="fa fa-question-circle text-success"
+              title="Primary phone number for the agroprocessor or contact person."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="phoneNumber"
+            placeholder="e.g., 601-1234"
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Email Address
+            <i
+              class="fa fa-question-circle text-success"
+              title="Official email address for correspondence or inquiries."
+            ></i>
+          </label>
+          <input
+            type="email"
+            class="form-control"
+            formControlName="emailAddress"
+            placeholder="e.g., info@processor.bz"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Website
+            <i
+              class="fa fa-question-circle text-success"
+              title="Website or online profile for the agroprocessor."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="website"
+            placeholder="e.g., https://processor.bz"
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Start Date
+            <i
+              class="fa fa-question-circle text-success"
+              title="Select the date when this agroprocessor began operations."
+            ></i>
+          </label>
+          <input
+            type="date"
+            class="form-control"
+            formControlName="startDate"
+            placeholder="Select start date"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Status
+            <i
+              class="fa fa-question-circle text-success"
+              title="Current operational status of the agroprocessor."
+            ></i>
+          </label>
+          <select class="form-control" formControlName="status">
+            <option [ngValue]="null" disabled>Select status</option>
+            <option *ngFor="let s of statusOptions" [ngValue]="s.key">
+              {{ s.label }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Active: Currently operating; Inactive: Not currently operating;
+            Pending: Awaiting activation</small
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= CLASSIFICATION & LOCATION ================= -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-tags"></i>
+          </div>
+          Classification & Location
+          <i
+            class="fa fa-question-circle text-success"
+            title="Define the business scale and its geographical location."
+          ></i>
+        </h3>
+        <p class="form-help-text">
+          Select the business size category and district where the agroprocessor
+          operates.
+        </p>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" [ngClass]="{ 'has-error': isFieldInvalid('businessSize') }">
+          <label class="form-label">
+            Business Size <span class="text-danger">*</span>
+            <i
+              class="fa fa-question-circle text-success"
+              title="Scale of operation based on number of employees or production volume."
+            ></i>
+          </label>
+          <select class="form-control" formControlName="businessSize" 
+                  [ngClass]="{ 'error': isFieldInvalid('businessSize') }"
+                  [style.border]="isFieldInvalid('businessSize') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isFieldInvalid('businessSize') ? '#dc3545' : null"
+                  [style.background-color]="isFieldInvalid('businessSize') ? '#fff5f5' : null"
+                  [style.box-shadow]="isFieldInvalid('businessSize') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                  required>
+            <option [ngValue]="null" disabled>Select size</option>
+            <option *ngFor="let s of businessSizes" [ngValue]="s.key">
+              {{ s.label }}
+            </option>
+          </select>
+          <div class="invalid-feedback" *ngIf="isFieldInvalid('businessSize')">
+            This field is required.
+          </div>
+        </div>
+
+        <div class="form-group" [ngClass]="{ 'has-error': isFieldInvalid('district') }">
+          <label class="form-label">
+            District <span class="text-danger">*</span>
+            <i
+              class="fa fa-question-circle text-success"
+              title="District where the main agroprocessing facility or office is located."
+            ></i>
+          </label>
+          <select class="form-control" formControlName="district"
+                  [ngClass]="{ 'error': isFieldInvalid('district') }"
+                  [style.border]="isFieldInvalid('district') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isFieldInvalid('district') ? '#dc3545' : null"
+                  [style.background-color]="isFieldInvalid('district') ? '#fff5f5' : null"
+                  [style.box-shadow]="isFieldInvalid('district') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                  required>
+            <option [ngValue]="null" disabled>Select district</option>
+            <option *ngFor="let d of districts" [ngValue]="d.key">
+              {{ d.label }}
+            </option>
+          </select>
+          <div class="invalid-feedback" *ngIf="isFieldInvalid('district')">
+            This field is required.
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" [ngClass]="{ 'has-error': isFieldInvalid('address') }">
+          <label class="form-label">
+            Address <span class="text-danger">*</span>
+            <i class="fa fa-question-circle text-success"
+               title="Full street or community address for the agroprocessing site."></i>
+          </label>
+          <input type="text" class="form-control" formControlName="address"
+                 [ngClass]="{ 'error': isFieldInvalid('address') }"
+                 [style.border]="isFieldInvalid('address') ? '2px solid #dc3545' : null"
+                 [style.border-color]="isFieldInvalid('address') ? '#dc3545' : null"
+                 [style.background-color]="isFieldInvalid('address') ? '#fff5f5' : null"
+                 [style.box-shadow]="isFieldInvalid('address') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                 placeholder="e.g., 31 Market Street, Punta Gorda" required />
+          <div class="invalid-feedback" *ngIf="isFieldInvalid('address')">
+            This field is required.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= GROUP / INDIVIDUAL DETAILS ================= -->
+    <div class="form-section" formGroupName="groupIndividualDetails">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-user-group"></i>
+          </div>
+          Group / Individual Details
+          <i
+            class="fa fa-question-circle text-success"
+            title="Provide information about the group or individual managing this agroprocessor."
+          ></i>
+        </h3>
+        <p class="form-help-text">
+          Fields marked with <span class="text-danger">*</span> are required.
+        </p>
+      </div>
+
+      <!-- Membership Type + Education -->
+      <div class="form-row">
+        <div class="form-group" [ngClass]="{ 'has-error': isNestedFieldInvalid('groupType') }">
+          <label class="form-label">
+            Membership Body Type <span class="text-danger">*</span>
+            <i
+              class="fa fa-question-circle text-success"
+              title="Select the organization type managing this agroprocessor (e.g., Cooperative, Association)."
+            ></i>
+          </label>
+          <select class="form-control" formControlName="groupType"
+                  [ngClass]="{ 'error': isNestedFieldInvalid('groupType') }"
+                  [style.border]="isNestedFieldInvalid('groupType') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isNestedFieldInvalid('groupType') ? '#dc3545' : null"
+                  [style.background-color]="isNestedFieldInvalid('groupType') ? '#fff5f5' : null"
+                  [style.box-shadow]="isNestedFieldInvalid('groupType') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                  required>
+            <option [ngValue]="null" disabled>Select type</option>
+            <option *ngFor="let g of groupTypes" [ngValue]="g.key">
+              {{ g.label }}
+            </option>
+          </select>
+          <div class="invalid-feedback" *ngIf="isNestedFieldInvalid('groupType')">
+            This field is required.
+          </div>
+        </div>
+
+        <div
+          class="form-group"
+          [ngClass]="{
+            'has-error':
+              groupDetails.get('leaderHighestEducationLevel')?.invalid &&
+              groupDetails.get('leaderHighestEducationLevel')?.touched
+          }"
+        >
+          <label class="form-label">
+            Highest Education Level
+            <i
+              class="fa fa-question-circle text-success"
+              title="Select the highest education level attained by the group leader or representative."
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="leaderHighestEducationLevel"
+           
+          >
+            <option [ngValue]="null" disabled>Select level</option>
+            <option *ngFor="let e of educationLevels" [ngValue]="e.key">
+              {{ e.label }}
+            </option>
+          </select>
+          <div
+            class="invalid-feedback"
+            *ngIf="
+              groupDetails.get('leaderHighestEducationLevel')?.invalid &&
+              groupDetails.get('leaderHighestEducationLevel')?.touched
+            "
+          >
+            This field is required.
+          </div>
+        </div>
+      </div>
+
+      <!-- Group / Individual Name + Leader -->
+      <div class="form-row">
+        <div class="form-group" [ngClass]="{ 'has-error': isNestedFieldInvalid('nameOfGroupIndividual') }">
+          <label class="form-label">
+            Group / Individual Name <span class="text-danger">*</span>
+            <i
+              class="fa fa-question-circle text-success"
+              title="Official name of the group or individual owning or managing this agroprocessor."
+            ></i>
+          </label>
+          <input type="text" class="form-control" formControlName="nameOfGroupIndividual"
+                 [ngClass]="{ 'error': isNestedFieldInvalid('nameOfGroupIndividual') }"
+                 [style.border]="isNestedFieldInvalid('nameOfGroupIndividual') ? '2px solid #dc3545' : null"
+                 [style.border-color]="isNestedFieldInvalid('nameOfGroupIndividual') ? '#dc3545' : null"
+                 [style.background-color]="isNestedFieldInvalid('nameOfGroupIndividual') ? '#fff5f5' : null"
+                 [style.box-shadow]="isNestedFieldInvalid('nameOfGroupIndividual') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                 placeholder="e.g., Belize Cocoa Growers Cooperative" required />
+          <div class="invalid-feedback" *ngIf="isNestedFieldInvalid('nameOfGroupIndividual')">
+            This field is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Leader
+            <i class="fa fa-question-circle text-success" title="Name of the group leader or main representative."></i>
+          </label>
+          <input type="text" class="form-control" formControlName="leaderContact"
+                 placeholder="e.g., John Smith" />
+        </div>
+      </div>
+
+      <!-- Gender + Phone -->
+      <div class="form-row">
+        <div class="form-group" [ngClass]="{ 'has-error': isNestedFieldInvalid('leaderGender') }">
+          <label class="form-label">
+            Leader/Individual Gender <span class="text-danger">*</span>
+            <i class="fa fa-question-circle text-success"
+               title="Select the gender of the group leader or contact person."></i>
+          </label>
+          <select class="form-control" formControlName="leaderGender"
+                  [ngClass]="{ 'error': isNestedFieldInvalid('leaderGender') }"
+                  [style.border]="isNestedFieldInvalid('leaderGender') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isNestedFieldInvalid('leaderGender') ? '#dc3545' : null"
+                  [style.background-color]="isNestedFieldInvalid('leaderGender') ? '#fff5f5' : null"
+                  [style.box-shadow]="isNestedFieldInvalid('leaderGender') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                  required>
+            <option [ngValue]="null" disabled>Select gender</option>
+            <option *ngFor="let g of genders" [ngValue]="g.key">
+              {{ g.label }}
+            </option>
+          </select>
+
+          <div class="invalid-feedback" *ngIf="isNestedFieldInvalid('leaderGender')">
+            This field is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Leader Phone Number
+            <i
+              class="fa fa-question-circle text-success"
+              title="Phone number of the group leader or representative."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="leaderPhoneNumber"
+            placeholder="e.g., 622-9876"
+          />
+        </div>
+      </div>
+
+      <!-- Email + Number of persons -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Leader Email
+            <i
+              class="fa fa-question-circle text-success"
+              title="Email address of the group leader or representative."
+            ></i>
+          </label>
+          <input
+            type="email"
+            class="form-control"
+            formControlName="leaderEmailAddress"
+            placeholder="e.g., leader@coop.bz"
+          />
+        </div>
+
+        <div class="form-group" [ngClass]="{ 'has-error': isNestedFieldInvalid('numberOfPersonsInGroup') }">
+          <label class="form-label">
+            Number of Persons in Group <span class="text-danger">*</span>
+            <i
+              class="fa fa-question-circle text-success"
+              title="Total number of individuals participating in this group or cooperative."
+            ></i>
+          </label>
+          <input type="number" class="form-control" formControlName="numberOfPersonsInGroup"
+                 [ngClass]="{ 'error': isNestedFieldInvalid('numberOfPersonsInGroup') }"
+                 [style.border]="isNestedFieldInvalid('numberOfPersonsInGroup') ? '2px solid #dc3545' : null"
+                 [style.border-color]="isNestedFieldInvalid('numberOfPersonsInGroup') ? '#dc3545' : null"
+                 [style.background-color]="isNestedFieldInvalid('numberOfPersonsInGroup') ? '#fff5f5' : null"
+                 [style.box-shadow]="isNestedFieldInvalid('numberOfPersonsInGroup') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+                 placeholder="e.g., 25" min="0" step="any" required />
+          <div class="invalid-feedback" *ngIf="isNestedFieldInvalid('numberOfPersonsInGroup')">
+            <span *ngIf="groupDetails.get('numberOfPersonsInGroup')?.errors?.['required']">This field is required.</span>
+            <span *ngIf="groupDetails.get('numberOfPersonsInGroup')?.errors?.['min']">Number cannot be negative.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Training -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Training Received
+            <i
+              class="fa fa-question-circle text-success"
+              title="Any training, certification, or workshop attended by the group or leader."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="trainingReceived"
+            placeholder="e.g., Food Safety Workshop, HACCP Certification"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= NOTES ================= -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-sticky-note"></i>
+          </div>
+          Notes
+          <i
+            class="fa fa-question-circle text-success"
+            title="Additional remarks or internal comments about this agroprocessor."
+          ></i>
+        </h3>
+        <p class="form-help-text">
+          Enter any other information or observations about the agroprocessor.
+        </p>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Description / Remarks
+          <i
+            class="fa fa-question-circle text-success"
+            title="Optional - any notes, observations, or descriptions relevant to this record."
+          ></i>
+        </label>
+        <textarea
+          rows="4"
+          class="form-control"
+          formControlName="description"
+          placeholder="e.g., This processor specializes in dried fruit exports."
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- ================= FINANCIAL & OPERATIONAL INFORMATION ================= -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-chart-line"></i>
+          </div>
+          Financial & Operational Information
+          <i
+            class="fa fa-question-circle text-success"
+            title="Financial and operational details about this agroprocessor."
+          ></i>
+        </h3>
+        <p class="form-help-text">
+          Enter financial and operational information (all fields are optional).
+        </p>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Annual Gross Income
+            <i
+              class="fa fa-question-circle text-success"
+              title="Total annual gross income in BZD (Belize Dollars)."
+            ></i>
+          </label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="annualGrossIncome"
+            placeholder="e.g., 50000"
+            min="0"
+            step="0.01"
+          />
+          <small class="form-help">Enter the annual gross income in BZD (optional)</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Source of Funds
+            <i
+              class="fa fa-question-circle text-success"
+              title="Primary source of funding for this agroprocessor."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="sourceOfFunds"
+            placeholder="e.g., Government Grant, Bank Loan, Private Investment"
+          />
+          <small class="form-help">Enter the primary source of funding (optional)</small>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Technology Used
+            <i
+              class="fa fa-question-circle text-success"
+              title="Types of technology or equipment used in processing."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="technologyUsed"
+            placeholder="e.g., Solar Drying, Cold Storage, Automated Packaging"
+          />
+          <small class="form-help">Describe the technology or equipment used (optional)</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Challenges
+            <i
+              class="fa fa-question-circle text-success"
+              title="Main challenges faced by this agroprocessor."
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="challenges"
+            placeholder="e.g., Market Access, Quality Control, Supply Chain"
+          />
+          <small class="form-help">Describe main challenges faced (optional)</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden backend-required fields -->
+    <input type="hidden" formControlName="ownershipType" />
+    <input type="hidden" formControlName="approvalStatus" />
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <button
+        *ngIf="isEditMode"
+        class="btn btn-secondary"
+        type="button"
+        (click)="goBackToView()"
+      >
+        <i class="fas fa-arrow-left"></i> Back to View
+      </button>
+      <button
+        *ngIf="!isEditMode"
+        class="btn btn-secondary"
+        type="button"
+        (click)="goBack()"
+      >
+        <i class="fas fa-arrow-left"></i> Back to List
+      </button>
+
+      <button
+              class="btn btn-success"
+              type="submit"
+              [disabled]="isSubmitting || !canSave()"
+      >
+        <span
+          *ngIf="isSubmitting"
+          class="spinner-border spinner-border-sm me-2"
+          role="status"
+          aria-hidden="true"
+        ></span>
+        <i *ngIf="!isSubmitting" class="fas fa-save"></i>
+        {{ isSubmitting ? "Saving..." : isEditMode ? "Update" : "Create" }}
+        Agroprocessor
+      </button>
+    </div>
+  </form>
+
+  <div *ngIf="!canViewAgroprocessor()" class="alert alert-danger mt-4">
+    <i class="fas fa-lock"></i> You do not have permission to view this form.
+  </div>
+</div>

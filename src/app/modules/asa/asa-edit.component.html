@@ -1,0 +1,195 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ isEditMode() ? "Edit Agri Input" : "Register New Agri Input" }}</h1>
+    </div>
+    <button class="btn btn-secondary" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i> Back to List
+    </button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <!-- Basic Information -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-address-card"></i>
+          </div>
+          Basic Information
+        </h3>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label
+            >Agri Input Name *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="The common or market name used for this Agri Input, Service, or Activity"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="name"
+            placeholder="e.g., Fertilizer - Urea 46%"
+            [ngClass]="{ 'error': isFieldInvalid('name') }"
+            [style.border]="isFieldInvalid('name') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('name') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('name') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('name') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Enter the common/market name of the Agri Input / Service /
+            Activity</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('name')">
+            Name is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label
+            >Commodity (optional)
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Link this Agri Input to a specific commodity. The hierarchy will be automatically computed on save."
+            ></i>
+          </label>
+          <div class="commodity-search-container" style="position: relative;">
+            <input
+              type="text"
+              class="form-control"
+              [value]="commoditySearchTerm() || getCommodityDisplayValue()"
+              (input)="onCommoditySearchChange($any($event.target).value)"
+              (focus)="onCommodityInputFocus()"
+              (blur)="onCommodityInputBlur()"
+              placeholder="Search and select a commodity..."
+              autocomplete="off"
+            />
+            <input
+              type="hidden"
+              formControlName="commodityUuid"
+            />
+            <div
+              class="commodity-dropdown"
+              *ngIf="showCommodityDropdown() && filteredCommodityOptions.length > 0"
+            >
+              <div
+                *ngFor="let c of filteredCommodityOptions"
+                class="commodity-dropdown-item"
+                (mousedown)="selectCommodity(c)"
+                [class.selected]="form.get('commodityUuid')?.value === c.uuid"
+              >
+                <div class="commodity-item-name">{{ c.name }}</div>
+                <div class="commodity-item-hierarchy" *ngIf="c.hierarchy">
+                  {{ c.hierarchy }}
+                </div>
+              </div>
+            </div>
+            <div
+              class="commodity-dropdown-empty"
+              *ngIf="showCommodityDropdown() && filteredCommodityOptions.length === 0 && commoditySearchTerm()"
+            >
+              No commodities found matching "{{ commoditySearchTerm() }}"
+            </div>
+          </div>
+          <small class="form-help">
+            Link this Agri Input to a commodity; the overall <em>hierarchy</em> will be
+            computed automatically on save.
+          </small>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label
+            >Parent Agri Input (optional)
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Select a parent Agri Input to create a hierarchical structure. Use the search to find parent Agri Inputs by name or hierarchy path."
+            ></i>
+          </label>
+          <div class="parent-search-container" style="position: relative;">
+            <input
+              type="text"
+              class="form-control"
+              [value]="parentSearchTerm() || getParentDisplayValue()"
+              (input)="onParentSearchChange($any($event.target).value)"
+              (focus)="onParentInputFocus()"
+              (blur)="onParentInputBlur()"
+              placeholder="Search and select a parent Agri Input..."
+              autocomplete="off"
+            />
+            <input
+              type="hidden"
+              formControlName="parentUuid"
+            />
+            <div
+              class="parent-dropdown"
+              *ngIf="showParentDropdown() && filteredParentOptions.length > 0"
+            >
+              <div
+                *ngFor="let p of filteredParentOptions"
+                class="parent-dropdown-item"
+                (mousedown)="selectParent(p)"
+                [class.selected]="form.get('parentUuid')?.value === p.uuid"
+              >
+                <div class="parent-item-name">{{ p.name }}</div>
+                <div class="parent-item-hierarchy" *ngIf="p.hierarchy">
+                  {{ p.hierarchy }}
+                </div>
+              </div>
+            </div>
+            <div
+              class="parent-dropdown-empty"
+              *ngIf="showParentDropdown() && filteredParentOptions.length === 0 && parentSearchTerm()"
+            >
+              No parent Agri Inputs found matching "{{ parentSearchTerm() }}"
+            </div>
+          </div>
+          <small class="form-help">
+            Choose a parent Agri Input to build a hierarchy (e.g., "Service &gt; Soil
+            Testing &gt; NPK Panel"). Leave empty for top-level Agri Input.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label
+            >Description
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Provide detailed information about this Agri Input including specifications, packaging, provider notes, or any other relevant details"
+            ></i>
+          </label>
+          <textarea
+            class="form-control"
+            formControlName="description"
+            rows="4"
+            placeholder="Describe the input/service/activity (specs, packaging, provider notes, etc.)"
+          ></textarea>
+          <small class="form-help"
+            >You can include specs, units, and remarks; max length enforced by
+            server.</small
+          >
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="goBack()">
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="isSubmitting() || !canSaveAsa()"
+      >
+        <span *ngIf="isSubmitting()" class="spinner"></span>
+        <span *ngIf="!isSubmitting()">
+          {{ isEditMode() ? "Update Agri Input" : "Create Agri Input" }}
+        </span>
+      </button>
+    </div>
+  </form>
+</div>

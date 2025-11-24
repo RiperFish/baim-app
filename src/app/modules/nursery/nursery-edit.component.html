@@ -1,0 +1,599 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ isEditMode ? "Edit" : "Register New" }} Nursery</h1>
+      <p class="page-subtitle">
+        {{
+          isEditMode
+            ? "Update nursery information"
+            : "Add a new nursery to the registry"
+        }}
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline-secondary" (click)="downloadRegistrationForm()" title="Download printable registration form for reference">
+        <i class="fas fa-file-pdf"></i> Download Form (PDF)
+      </button>
+      <button class="btn btn-secondary" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i> Back to List
+      </button>
+    </div>
+  </div>
+
+  <form [formGroup]="nurseryForm" (ngSubmit)="onSubmit()">
+    <!-- Basic Information Section -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-address-card"></i>
+          </div>
+          Basic Information
+        </h3>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Nursery Name *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Legal or trade name of the nursery business"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="nameOfNursery"
+            placeholder="e.g., Green Valley Plant Nursery"
+            [ngClass]="{ 'error': isFieldInvalid('nameOfNursery') }"
+            [style.border]="isFieldInvalid('nameOfNursery') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('nameOfNursery') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('nameOfNursery') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('nameOfNursery') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Enter the official business name or trade name of the
+            nursery</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('nameOfNursery')">
+            Nursery name is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            Owner/Operator Name *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Full name of the person who owns or operates the nursery"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="ownerOperatorName"
+            placeholder="e.g., Maria Elena Gonzalez"
+            [ngClass]="{ 'error': isFieldInvalid('ownerOperatorName') }"
+            [style.border]="isFieldInvalid('ownerOperatorName') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('ownerOperatorName') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('ownerOperatorName') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('ownerOperatorName') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Full legal name of the nursery owner or primary operator</small
+          >
+          <div
+            class="error-message"
+            *ngIf="isFieldInvalid('ownerOperatorName')"
+          >
+            Owner/Operator name is required
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Contact Person *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Primary contact person for official communications"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="contactPerson"
+            placeholder="e.g., Maria Gonzalez"
+            [ngClass]="{ 'error': isFieldInvalid('contactPerson') }"
+            [style.border]="isFieldInvalid('contactPerson') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('contactPerson') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('contactPerson') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('contactPerson') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Person to contact for nursery-related inquiries and
+            communications</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('contactPerson')">
+            Contact person is required
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            Phone Number *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Primary business phone number in Belize format"
+            ></i>
+          </label>
+          <input
+            type="tel"
+            class="form-control"
+            formControlName="phoneNumber"
+            placeholder="+501-223-4567"
+            [ngClass]="{ 'error': isFieldInvalid('phoneNumber') }"
+            [style.border]="isFieldInvalid('phoneNumber') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('phoneNumber') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('phoneNumber') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('phoneNumber') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Include country code (+501) for Belize phone numbers</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('phoneNumber')">
+            Phone number is required
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Email Address *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Primary business email for official correspondence"
+            ></i>
+          </label>
+          <input
+            type="email"
+            class="form-control"
+            formControlName="emailAddress"
+            placeholder="contact@nursery.bz"
+            [ngClass]="{ 'error': isFieldInvalid('emailAddress') }"
+            [style.border]="isFieldInvalid('emailAddress') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('emailAddress') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('emailAddress') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('emailAddress') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Business email address for official communications and
+            notifications</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('emailAddress')">
+            Valid email address is required
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            Website
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Business website or social media page (optional)"
+            ></i>
+          </label>
+          <input
+            type="url"
+            class="form-control"
+            formControlName="website"
+            placeholder="www.nursery.bz (optional)"
+          />
+          <small class="form-help"
+            >Website URL or Facebook page for the nursery business
+            (optional)</small
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Start Date *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Date when nursery operations began"
+            ></i>
+          </label>
+          <input
+            type="date"
+            class="form-control"
+            formControlName="startDate"
+            [ngClass]="{ 'error': isFieldInvalid('startDate') }"
+            [style.border]="isFieldInvalid('startDate') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('startDate') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('startDate') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('startDate') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Date when the nursery first started operations or was
+            established</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('startDate')">
+            Start date is required
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            District *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Administrative district where the nursery is located"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="district"
+            [ngClass]="{ 'error': isFieldInvalid('district') }"
+            [style.border]="isFieldInvalid('district') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('district') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('district') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('district') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select District</option>
+            <option *ngFor="let district of districts" [value]="district">
+              {{ district }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Select the district in Belize where the nursery is physically
+            located</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('district')">
+            District is required
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Business & Location Details Section -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-industry"></i>
+          </div>
+          Business & Location Details
+        </h3>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Scale *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Size classification of the nursery operation"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="scale"
+            [ngClass]="{ 'error': isFieldInvalid('scale') }"
+            [style.border]="isFieldInvalid('scale') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('scale') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('scale') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('scale') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select Scale</option>
+            <option *ngFor="let scale of scales" [value]="scale">
+              {{ scale }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Home: Small-scale/backyard operation; Commercial: Large-scale
+            business operation</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('scale')">
+            Scale is required
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            Type *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Ownership classification of the nursery"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="type"
+            [ngClass]="{ 'error': isFieldInvalid('type') }"
+            [style.border]="isFieldInvalid('type') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('type') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('type') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('type') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select Type</option>
+            <option *ngFor="let type of types" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Private: Privately owned; Public: Government or community
+            owned</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('type')">
+            Type is required
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Business Model *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Primary sales approach of the nursery"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="businessModel"
+            [ngClass]="{ 'error': isFieldInvalid('businessModel') }"
+            [style.border]="isFieldInvalid('businessModel') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('businessModel') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('businessModel') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('businessModel') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select Business Model</option>
+            <option *ngFor="let model of businessModels" [value]="model">
+              {{ model }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Wholesale: Bulk sales to retailers; Retail: Direct sales to
+            consumers; Both: Mixed approach</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('businessModel')">
+            Business model is required
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            Ownership Type *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Legal ownership structure of the nursery"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="ownershipType"
+            [ngClass]="{ 'error': isFieldInvalid('ownershipType') }"
+            [style.border]="isFieldInvalid('ownershipType') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('ownershipType') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('ownershipType') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('ownershipType') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select Ownership Type</option>
+            <option
+              *ngFor="let ownership of ownershipTypes"
+              [value]="ownership"
+            >
+              {{ ownership }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Legal structure: Private (individual/company), Public (government),
+            Cooperative (group ownership)</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('ownershipType')">
+            Ownership type is required
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Operation Type *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="How the nursery obtains its inventory"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="operationType"
+            [ngClass]="{ 'error': isFieldInvalid('operationType') }"
+            [style.border]="isFieldInvalid('operationType') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('operationType') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('operationType') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('operationType') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select Operation Type</option>
+            <option *ngFor="let opType of operationTypes" [value]="opType">
+              {{ opType }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Producer: Nursery grows and produces its own plant inventory. Trader: Nursery acquires inventory from other sources and trades/resells it.</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('operationType')">
+            Operation type is required
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          Address *
+          <i
+            class="fas fa-question-circle help-icon"
+            title="Complete physical address of the nursery location"
+          ></i>
+        </label>
+        <textarea
+          class="form-control"
+          formControlName="address"
+          rows="3"
+          placeholder="Enter complete physical address including street, village/town"
+          [ngClass]="{ 'error': isFieldInvalid('address') }"
+          [style.border]="isFieldInvalid('address') ? '2px solid #dc3545' : null"
+          [style.border-color]="isFieldInvalid('address') ? '#dc3545' : null"
+          [style.background-color]="isFieldInvalid('address') ? '#fff5f5' : null"
+          [style.box-shadow]="isFieldInvalid('address') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+        ></textarea>
+        <small class="form-help"
+          >Provide the complete physical address where the nursery is located
+          for official records and visits</small
+        >
+        <div class="error-message" *ngIf="isFieldInvalid('address')">
+          Address is required
+        </div>
+      </div>
+    </div>
+
+    <!-- Additional Information Section -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-cubes"></i>
+          </div>
+          Additional Information
+        </h3>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Operation Duration *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Expected duration of nursery operations"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="operationDuration"
+            [ngClass]="{ 'error': isFieldInvalid('operationDuration') }"
+            [style.border]="isFieldInvalid('operationDuration') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('operationDuration') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('operationDuration') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('operationDuration') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select Duration</option>
+            <option
+              *ngFor="let duration of operationDurations"
+              [value]="duration"
+            >
+              {{ duration }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Temporary: Short-term or seasonal operation; Permanent: Long-term
+            established business</small
+          >
+          <div
+            class="error-message"
+            *ngIf="isFieldInvalid('operationDuration')"
+          >
+            Operation duration is required
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            Size (Acreage)
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Total area of the nursery in acres"
+            ></i>
+          </label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="sizeAcreage"
+            min="0"
+            step="0.1"
+            placeholder="e.g., 5.5"
+          />
+          <small class="form-help"
+            >Total nursery area in acres (1 acre = 43,560 square feet). Leave
+            blank if unknown</small
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            Size (Square Feet)
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Alternative area measurement in square feet"
+            ></i>
+          </label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="sizeSqFt"
+            min="0"
+            step="1"
+            placeholder="e.g., 239,580"
+          />
+          <small class="form-help"
+            >Alternative area measurement in square feet. Use if acreage is not
+            known</small
+          >
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            Status *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Current operational status of the nursery"
+            ></i>
+          </label>
+          <select
+            class="form-control"
+            formControlName="status"
+            [ngClass]="{ 'error': isFieldInvalid('status') }"
+            [style.border]="isFieldInvalid('status') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('status') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('status') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('status') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select Status</option>
+            <option *ngFor="let status of statusOptions" [value]="status">
+              {{ status | titlecase }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Active: Currently operating; Inactive: Not currently operating; Pending: Awaiting activation</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('status')">
+            Status is required
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="goBack()">
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="isSubmitting || !canSaveNursery()"
+      >
+        <span *ngIf="isSubmitting" class="spinner"></span>
+        <i *ngIf="!isSubmitting" class="fas fa-save"></i>
+        {{ isSubmitting ? "Saving..." : isEditMode ? "Update" : "Create" }}
+        Nursery
+      </button>
+    </div>
+  </form>
+</div>

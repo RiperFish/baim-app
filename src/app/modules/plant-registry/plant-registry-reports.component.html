@@ -1,0 +1,461 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Plant Registry Reports & Analytics</h1>
+      <p class="page-subtitle">
+        Comprehensive analysis and reporting for plant species and varieties
+      </p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <a routerLink="/plant-species/dashboard" class="btn btn-secondary">
+      <i class="fas fa-arrow-left"></i>
+      Back to Dashboard
+    </a>
+  </div>
+  <!-- Filter Controls -->
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button class="btn btn-sm" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+    <div class="filter-content">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Search</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by name, scientific name, or family..."
+            [(ngModel)]="searchTerm"
+            (input)="applyFilters()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Category</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedCategory"
+            (change)="applyFilters()"
+          >
+            <option value="">All Categories</option>
+            <option
+              *ngFor="let category of categories"
+              [value]="category.value"
+            >
+              {{ category.displayName }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Family</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedFamily"
+            (change)="applyFilters()"
+          >
+            <option value="">All Families</option>
+            <option *ngFor="let family of families" [value]="family">
+              {{ family }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Propagation Method</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedPropagationMethod"
+            (change)="applyFilters()"
+          >
+            <option value="">All Methods</option>
+            <option
+              *ngFor="let method of propagationMethods"
+              [value]="method.value"
+            >
+              {{ method.displayName }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-toggles">
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showOnlyActive"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Only active plants
+        </label>
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showOnlyPriority"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Only priority plants
+        </label>
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showOnlyMarketable"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Only marketable plants
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Reports Content -->
+  <section class="filter-section">
+    <div id="reports-content">
+      <!-- Summary Statistics -->
+      <section class="summary-stats">
+        <h3 class="section-title">Summary Statistics</h3>
+        <div class="stats-grid">
+          <div class="stats-card" style="background: #bff0db90">
+            <div class="stat-card-title">
+              <div class="stat-icon species">
+                <i class="fas fa-leaf"></i>
+              </div>
+              <div class="stat-label">Total Species</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ totalSpecies }}</div>
+              <div class="stat-detail">
+                {{
+                  filteredSpecies.length !== totalSpecies
+                    ? "Filtered from " + allSpecies.length
+                    : "Registered species"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #fae0c190">
+            <div class="stat-card-title">
+              <div class="stat-icon varieties">
+                <i class="fas fa-dna"></i>
+              </div>
+              <div class="stat-label">Total Varieties</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ totalVarieties }}</div>
+              <div class="stat-detail">
+                {{
+                  filteredVarieties.length !== totalVarieties
+                    ? "Filtered from " + allVarieties.length
+                    : "Registered varieties"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #f3c5c590">
+            <div class="stat-card-title">
+              <div class="stat-icon priority">
+                <i class="fas fa-star"></i>
+              </div>
+              <div class="stat-label">Priority Species</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ prioritySpecies }}</div>
+              <div class="stat-detail">
+                {{
+                  totalSpecies > 0
+                    ? ((prioritySpecies / totalSpecies) * 100
+                      | number : "1.0-0")
+                    : 0
+                }}% of total
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #d5d2fe90">
+            <div class="stat-card-title">
+              <div class="stat-icon families">
+                <i class="fas fa-sitemap"></i>
+              </div>
+              <div class="stat-label">Plant Families</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ uniqueFamilies }}</div>
+              <div class="stat-detail">{{ uniqueCategories }} categories</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Category Analysis -->
+      <section class="category-analysis">
+        <h3 class="section-title">Category Analysis</h3>
+        <div class="category-grid">
+          <div class="category-card" *ngFor="let report of categoryReports">
+            <div class="category-header">
+              <div class="category-icon">
+                <i [class]="getCategoryIcon(report.category)"></i>
+              </div>
+              <div class="category-info">
+                <h4>{{ getCategoryDisplayName(report.category) }}</h4>
+                <p>
+                  {{ report.speciesCount }} species,
+                  {{ report.varietiesCount }} varieties
+                </p>
+              </div>
+            </div>
+            <div class="category-details">
+              <div class="detail-item">
+                <span class="detail-label">Active Species:</span>
+                <span class="detail-value">{{ report.activeSpecies }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Priority Species:</span>
+                <span class="detail-value">{{ report.prioritySpecies }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Marketable Species:</span>
+                <span class="detail-value">{{ report.marketableSpecies }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Propagation Methods Analysis -->
+      <section class="propagation-analysis">
+        <h3 class="section-title">Propagation Methods Analysis</h3>
+        <div class="propagation-grid">
+          <div
+            class="propagation-card"
+            *ngFor="let report of propagationMethodReports"
+          >
+            <div class="propagation-header">
+              <div class="propagation-icon">
+                <i [class]="getPropagationIcon(report.method)"></i>
+              </div>
+              <div class="propagation-info">
+                <h4>{{ getPropagationMethodDisplayName(report.method) }}</h4>
+                <p>
+                  {{ report.varietiesCount }} varieties from
+                  {{ report.speciesCount }} species
+                </p>
+              </div>
+            </div>
+            <div class="propagation-percentage">
+              <div class="percentage-bar">
+                <div
+                  class="percentage-fill"
+                  [style.width.%]="report.percentage"
+                ></div>
+              </div>
+              <span class="percentage-text"
+                >{{ report.percentage | number : "1.1-1" }}%</span
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Family Distribution -->
+      <section class="family-analysis">
+        <h3 class="section-title">Top Plant Families</h3>
+        <div class="family-grid">
+          <div class="family-card" *ngFor="let report of familyReports">
+            <div class="family-header">
+              <div class="family-icon">
+                <i class="fas fa-sitemap"></i>
+              </div>
+              <div class="family-info">
+                <h4>{{ report.family }}</h4>
+                <p>
+                  {{ report.speciesCount }} species,
+                  {{ report.varietiesCount }} varieties
+                </p>
+              </div>
+            </div>
+            <div class="family-categories">
+              <span
+                class="category-tag"
+                *ngFor="let category of report.categories"
+                [class]="'category-' + category.toLowerCase()"
+              >
+                {{ getCategoryDisplayName(category) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Section -->
+      <section class="charts-section">
+        <div class="charts-header">
+          <h3 class="section-title">Visual Analytics</h3>
+          <p class="charts-description">
+            Comprehensive charts and data visualizations for plant registry
+            analysis
+          </p>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Species by Category</h4>
+              <p class="chart-description">
+                Distribution of plant species across agricultural categories
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="categoryChartData"
+                [options]="categoryChartOptions"
+                type="bar"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Propagation Methods</h4>
+              <p class="chart-description">
+                Distribution of propagation methods used for varieties
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="propagationChartData"
+                [options]="propagationChartOptions"
+                type="doughnut"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Active vs Inactive Plants</h4>
+              <p class="chart-description">
+                Status distribution of plant species
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="statusChartData"
+                [options]="statusChartOptions"
+                type="pie"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Priority vs Regular Plants</h4>
+              <p class="chart-description">
+                Priority classification of plant species
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="priorityChartData"
+                [options]="priorityChartOptions"
+                type="pie"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-row single">
+          <div class="chart-card full-width">
+            <div class="chart-header">
+              <h4>Top Plant Families</h4>
+              <p class="chart-description">
+                Most represented botanical families in the registry
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="familyChartData"
+                [options]="familyChartOptions"
+                type="bar"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <!-- Export Section -->
+  <section class="export-section">
+    <div class="export-content">
+      <h3>Export & Download Options</h3>
+      <p>
+        Generate reports in multiple formats for research, planning, and
+        conservation efforts
+      </p>
+
+      <div class="export-categories">
+        <div class="export-category">
+          <h4><i class="fas fa-file-csv"></i> CSV Data Exports</h4>
+          <p>Raw data for spreadsheet analysis and further processing</p>
+          <div class="export-buttons">
+            <button class="btn btn-primary" (click)="exportSpeciesListCsv()">
+              <i class="fas fa-leaf"></i>
+              Species List
+            </button>
+            <button class="btn btn-primary" (click)="exportVarietiesListCsv()">
+              <i class="fas fa-dna"></i>
+              Varieties List
+            </button>
+            <button class="btn btn-primary" (click)="exportSummaryDataCsv()">
+              <i class="fas fa-chart-line"></i>
+              Summary Statistics
+            </button>
+          </div>
+        </div>
+
+        <div class="export-category">
+          <h4><i class="fas fa-file-pdf"></i> PDF Reports</h4>
+          <p>Formatted reports for printing and official documentation</p>
+          <div class="export-buttons">
+            <button class="btn btn-success" (click)="exportFullReportPdf()">
+              <i class="fas fa-file-alt"></i>
+              Comprehensive Report
+            </button>
+            <button
+              class="btn btn-success"
+              (click)="exportCategoryAnalysisPdf()"
+            >
+              <i class="fas fa-tags"></i>
+              Category Analysis Report
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

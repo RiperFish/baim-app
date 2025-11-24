@@ -1,0 +1,306 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ isEditMode ? "Edit" : "Register New" }} Plant</h1>
+    </div>
+    <button class="btn btn-secondary" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i> Back to List
+    </button>
+  </div>
+
+  <form [formGroup]="speciesForm" (ngSubmit)="onSubmit()">
+    <!-- Basic Information -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-address-card"></i>
+          </div>
+          Basic Information
+        </h3>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label
+            >Common Name *
+            <i
+              class="fas fa-question-circle help-icon"
+              title="The common name used locally for this plant"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="commonName"
+            placeholder="e.g., Mango"
+            [ngClass]="{ 'error': isFieldInvalid('commonName') }"
+            [style.border]="isFieldInvalid('commonName') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('commonName') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('commonName') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('commonName') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <small class="form-help"
+            >Enter the name commonly used in Belize for this plant
+            species</small
+          >
+          <div class="error-message" *ngIf="isFieldInvalid('commonName')">
+            Common name is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label
+            >Species Name
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Genus name of the plant (first part of scientific name)"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="speciesName"
+            placeholder="e.g., Mangifera, Solanum"
+          />
+          <small class="form-help"
+            >The genus name (e.g., Mangifera for mangoes, Solanum for
+            tomatoes)</small
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label
+            >Scientific Name
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Full binomial scientific name of the species"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="scientificName"
+            placeholder="e.g., Mangifera indica"
+          />
+          <small class="form-help"
+            >Complete scientific name in binomial nomenclature (Genus
+            species)</small
+          >
+        </div>
+        <div class="form-group">
+          <label
+            >Family
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Taxonomic family to which this species belongs"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="family"
+            placeholder="e.g., Anacardiaceae"
+          />
+          <small class="form-help"
+            >Botanical family name (e.g., Anacardiaceae for mangoes)</small
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label
+            >Category
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Primary classification category for this plant"
+            ></i>
+          </label>
+          <select class="form-control" formControlName="category">
+            <option value="">Select Category</option>
+            <option
+              *ngFor="let category of categories"
+              [value]="category.value"
+            >
+              {{ category.displayName }}
+            </option>
+          </select>
+          <small class="form-help"
+            >Select the primary category that best describes this plant's use or
+            type</small
+          >
+        </div>
+        <div class="form-group">
+          <label
+            >Species Code
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Internal reference code for this species (optional)"
+            ></i>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="code"
+            placeholder="e.g., SP001"
+          />
+          <small class="form-help"
+            >Optional internal code for easy reference and cataloging</small
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Status and Flags -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-flag"></i>
+          </div>
+          Status and Flags
+        </h3>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label
+            >Status
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Active status of the plant species"
+            ></i>
+          </label>
+          <select class="form-control" formControlName="isActive">
+            <option [ngValue]="true">Active</option>
+            <option [ngValue]="false">Inactive</option>
+          </select>
+          <small class="form-help"
+            >Set whether this plant species is currently active in the system</small
+          >
+        </div>
+      </div>
+
+      <div class="checkbox-group">
+        <div class="checkbox-item">
+          <input
+            type="checkbox"
+            id="plantPriority"
+            formControlName="plantPriority"
+          />
+          <label for="plantPriority"
+            >Plant Priority
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Mark as high priority for cultivation programs"
+            ></i>
+          </label>
+        </div>
+        <small class="form-help"
+          >Mark as a high priority plant for special attention in cultivation
+          programs and research</small
+        >
+
+        <div class="checkbox-item">
+          <input
+            type="checkbox"
+            id="marketPlant"
+            formControlName="marketPlant"
+          />
+          <label for="marketPlant"
+            >Market Plant
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Indicates commercial viability and market demand"
+            ></i>
+          </label>
+        </div>
+        <small class="form-help"
+          >Indicates if this plant has commercial value and is typically sold in
+          markets</small
+        >
+      </div>
+    </div>
+
+    <!-- Description -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-file-text"></i>
+          </div>
+          Description
+        </h3>
+      </div>
+      <div class="form-group">
+        <label
+          >Description
+          <i
+            class="fas fa-question-circle help-icon"
+            title="Detailed description of the plant species"
+          ></i>
+        </label>
+        <textarea
+          class="form-control"
+          formControlName="description"
+          rows="4"
+          placeholder="Optional description of the plant species"
+        ></textarea>
+        <small class="form-help"
+          >Provide a comprehensive description including plant characteristics,
+          uses, growing conditions, and any special notes</small
+        >
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="goBack()">
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="isSubmitting || !canSaveSpecies()"
+      >
+        {{ isSubmitting ? "Saving..." : isEditMode ? "Update" : "Create" }}
+        Plant
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .checkbox-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+
+  .checkbox-item label {
+    cursor: pointer;
+    margin-bottom: 0;
+    font-weight: 500;
+  }
+
+  .form-text {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+</style>

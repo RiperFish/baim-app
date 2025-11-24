@@ -1,0 +1,219 @@
+<div class="dashboard-content-container" *ngIf="product; else loadingTpl">
+    <!-- Header -->
+    <div class="page-header">
+        <div class="page-title">
+            <h1>{{ product.productName }}</h1>
+            <p class="page-subtitle">Product details and metadata</p>
+        </div>
+        <div class="header-actions">
+            <a [routerLink]="['/products/list']" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i>
+                Back to List
+            </a>
+            <a *ngIf="product?.uuid" [routerLink]="['/products/edit', product.uuid]" class="btn btn-primary">
+                <i class="fas fa-edit"></i>
+                Edit Details
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Details tiles (same structure as nursery) -->
+    <div class="details-grid">
+        <!-- Tile 1: Product Information -->
+        <div class="detail-section">
+            <div class="section-header">
+                <h3><div class="section-header-icon"><i class="fas fa-box"></i></div> Product Information</h3>
+            </div>
+            <div class="detail-content">
+                <div class="detail-row">
+                    <label>Product Name:</label>
+                    <span>{{ product.productName || '—' }}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Product Code:</label>
+                    <span>{{ product.productCode || '—' }}</span>
+                </div>
+                <div class="detail-row">
+                    <label>HS Code:</label>
+                    <span>{{ product.hsCode || '—' }}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Type:</label>
+                    <span class="text-capitalize">{{ product.productType || '—' }}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Category:</label>
+                    <span class="text-capitalize">{{ product.category || '—' }}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Status:</label>
+                    <span
+                            class="badge"
+                            [class.badge-success]="product.status === 'active'"
+                            [class.badge-warning]="product.status === 'pending'"
+                            [class.badge-danger]="product.status === 'inactive'">
+            {{ product.status | titlecase }}
+          </span>
+                </div>
+             <!--   <div class="detail-row">
+                    <label>UUID:</label>
+                    <span>{{ product.uuid }}</span>
+                </div>-->
+            </div>
+        </div>
+
+        <!-- Tile 2: Audit & Metadata -->
+        <div class="detail-section">
+            <div class="section-header">
+                <h3><div class="section-header-icon"><i class="fas fa-clock"></i></div> Audit & Metadata</h3>
+            </div>
+            <div class="detail-content">
+                <div class="detail-row" *ngIf="product.createdBy">
+                    <label>Created By:</label>
+                    <span>{{ product.createdBy }}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Created:</label>
+                    <span>{{ product.createdDate ? (product.createdDate | date:'medium') : '—' }}</span>
+                </div>
+                <div class="detail-row">
+                    <label>Last Updated:</label>
+                    <span>{{ product.updatedAt ? (product.updatedAt | date:'medium') : '—' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-width description (keeps same card style) -->
+    <section class="detail-section">
+        <div class="section-header">
+            <h3><div class="section-header-icon"><i class="fas fa-align-left"></i></div> Description</h3>
+        </div>
+        <div class="detail-content">
+            <div class="detail-row" style="border-bottom:none; margin:0; padding:0;">
+                <label style="min-width:140px;">Notes:</label>
+                <span class="preline">{{ product.description || '—' }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== Product Image ========== -->
+    <section class="product-image-section">
+        <div class="detail-section">
+            <div class="section-header">
+                <h3>
+                    <div class="section-header-icon"><i class="fas fa-image"></i></div>
+                    Product Image
+                </h3>
+                <div class="image-actions" *ngIf="canEdit()">
+                    <button
+                        class="btn btn-sm btn-primary"
+                        (click)="showImageUpload = !showImageUpload"
+                    >
+                        <i class="fas fa-camera"></i>
+                        {{ hasImageUrl() ? "Update" : "Upload" }} Image
+                    </button>
+                </div>
+            </div>
+            <div class="detail-content">
+                <div class="product-image-display">
+                    <div class="image-container">
+                        <img
+                            [src]="getDisplayImageUrl()"
+                            [alt]="product.productName"
+                            class="product-image"
+                            (error)="onImageError($event)"
+                        />
+                        <div class="image-overlay" *ngIf="!hasImage()">
+                            <div class="placeholder-content">
+                                <svg
+                                    width="64"
+                                    height="64"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M12,4A1,1 0 0,0 11,5V11A1,1 0 0,0 12,12A1,1 0 0,0 13,11V5A1,1 0 0,0 12,4M12,14C14.67,14 17.8,15.4 20,17.5V22H4V17.5C6.2,15.4 9.33,14 12,14Z"
+                                    />
+                                </svg>
+                                <span>No Product Image Available</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="image-info" *ngIf="hasImage()">
+                        <div class="info-item">
+                            <i class="fas fa-file"></i>
+                            <span>{{ getImageFileName() }}</span>
+                        </div>
+                        <div class="info-item" *ngIf="getImageFileType()">
+                            <i class="fas fa-tag"></i>
+                            <span>{{ getImageFileType() }}</span>
+                        </div>
+                        <div class="info-item" *ngIf="getImageFileSize()">
+                            <i class="fas fa-weight"></i>
+                            <span
+                                >{{ getImageFileSize()! / 1024 | number : "1.1-1" }} KB</span
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Image Upload Section -->
+                <div
+                    class="image-upload-section"
+                    *ngIf="showImageUpload && canEdit()"
+                >
+                    <div class="upload-container">
+                        <div class="upload-area" *ngIf="!imagePreviewUrl">
+                            <input
+                                type="file"
+                                id="imageUpload"
+                                accept="image/*"
+                                (change)="onImageSelected($event)"
+                                style="display: none"
+                            />
+                            <label for="imageUpload" class="upload-label">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <span>Click to select image</span>
+                                <small>JPG, PNG, or GIF (max 5MB)</small>
+                            </label>
+                        </div>
+
+                        <div class="image-preview" *ngIf="imagePreviewUrl">
+                            <img
+                                [src]="imagePreviewUrl"
+                                alt="Preview"
+                                class="preview-image"
+                            />
+                            <div class="preview-actions">
+                                <button
+                                    class="btn btn-success"
+                                    (click)="uploadImage()"
+                                    [disabled]="isUploadingImage"
+                                >
+                                    <span *ngIf="isUploadingImage" class="spinner"></span>
+                                    <i *ngIf="!isUploadingImage" class="fas fa-upload"></i>
+                                    {{ isUploadingImage ? "Uploading..." : "Upload Image" }}
+                                </button>
+                                <button class="btn btn-secondary" (click)="cancelImageUpload()">
+                                    <i class="fas fa-times"></i>
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Loading state -->
+<ng-template #loadingTpl>
+    <div class="loading-container">
+        <div class="spinner"></div>
+        <p>Loading product details...</p>
+    </div>
+</ng-template>

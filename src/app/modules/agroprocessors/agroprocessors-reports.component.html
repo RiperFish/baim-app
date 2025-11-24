@@ -1,0 +1,345 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1 class="page-title">Agroprocessors Reports & Analytics</h1>
+      <p class="page-subtitle">
+        Comprehensive analysis and reporting for agricultural processing
+        companies
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/agroprocessors/dashboard" class="btn">
+        <i class="fas fa-arrow-left"></i>
+        Back to Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Controls -->
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button class="btn btn-sm" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+    <div class="filter-content">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>District</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedDistrict"
+            (change)="applyFilters()"
+          >
+            <option value="">All Districts</option>
+            <option *ngFor="let district of districts" [value]="district">
+              {{ district }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Business Size</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedBusinessSize"
+            (change)="applyFilters()"
+          >
+            <option value="">All Sizes</option>
+            <option *ngFor="let size of businessSizes" [value]="size">
+              {{ size }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Product Category</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedProductCategory"
+            (change)="applyFilters()"
+          >
+            <option value="">All Categories</option>
+            <option
+              *ngFor="let category of productCategories"
+              [value]="category"
+            >
+              {{ category }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="filter-section">
+    <!-- Main Reports Content -->
+    <div id="reports-content">
+      <!-- Summary Statistics -->
+      <section class="summary-stats">
+        <h3 class="section-title">Summary Statistics</h3>
+        <div class="stats-grid">
+          <div class="stats-card" style="background: #bff0db90">
+            <div class="stat-card-title">
+              <div class="stat-icon total">
+                <i class="fas fa-industry"></i>
+              </div>
+              <div class="stat-label">Total Processors</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ totalAgroprocessors }}</div>
+              <div class="stat-detail">
+                {{
+                  filteredAgroprocessors.length !== totalAgroprocessors
+                    ? "Filtered from " + allAgroprocessors.length
+                    : "Registered companies"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #fae0c190">
+            <div class="stat-card-title">
+              <div class="stat-icon total">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <div class="stat-label">Active Companies</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ activeAgroprocessors }}</div>
+              <div class="stat-detail">
+                {{
+                  (activeAgroprocessors / totalAgroprocessors) * 100
+                    | number : "1.0-0"
+                }}% of total
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #d5d2fe90">
+            <div class="stat-card-title">
+              <div class="stat-icon total">
+                <i class="fas fa-weight-hanging"></i>
+              </div>
+              <div class="stat-label">Total Capacity</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">
+                {{ totalCapacity | number : "1.0-0" }}
+              </div>
+              <div class="stat-detail">MT processing capacity</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Regional Analysis -->
+      <section class="regional-analysis">
+        <h3 class="section-title">Regional Distribution</h3>
+        <div class="analysis-grid">
+          <div class="analysis-card">
+            <!-- <h4>Processors by District</h4> -->
+            <div class="analysis-card-header">
+              <h3>Processors by District</h3>
+            </div>
+            <div class="analysis-card-content">
+              <table style="width: 100%">
+                <thead>
+                  <th>District</th>
+                  <th>Count</th>
+                  <th>Progress</th>
+                  <!-- <th>Percentage</th> -->
+                </thead>
+                <tbody>
+                  <tr *ngFor="let region of regionalData">
+                    <td>{{ region.region }}</td>
+                    <td>{{ region.count }}</td>
+                    <td>
+                      <div class="region-percentage">
+                        {{ region.percentage | number : "1.0-0" }}%
+                      </div>
+                      <div class="region-bar">
+                        <div
+                          class="region-fill"
+                          [style.width.%]="region.percentage"
+                        ></div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <!-- <div class="district-breakdown">
+              <div class="district-item" *ngFor="let region of regionalData">
+                <div class="district-info">
+                  <span class="district-name">{{ region.region }}</span>
+                  <span class="district-count"
+                    >{{ region.count }} companies</span
+                  >
+                </div>
+                <div class="district-bar">
+                  <div
+                    class="district-fill"
+                    [style.width.%]="region.percentage"
+                  ></div>
+                </div>
+                <div class="district-percentage">
+                  {{ region.percentage | number : "1.0-0" }}%
+                </div>
+              </div>
+            </div> -->
+          </div>
+
+          <div class="analysis-card">
+            <div class="analysis-card-header">
+              <h3>Business Size Distribution</h3>
+            </div>
+            <div class="analysis-card-content">
+              <div class="size-breakdown">
+                <table style="width: 100%">
+                  <thead>
+                    <th>Size</th>
+                    <th>Count</th>
+                    <th>%</th>
+                    <!-- <th>Percentage</th> -->
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let size of businessSizeData">
+                      <td>{{ size.size }}</td>
+                      <td>{{ size.count }}</td>
+                      <td>
+                        <div class="size-percentage">
+                          {{ size.percentage | number : "1.0-0" }}%
+                        </div>
+                        <div class="size-bar">
+                          <div
+                            class="size-fill"
+                            [style.width.%]="size.percentage"
+                          ></div>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <!-- <div class="size-item" *ngFor="let size of businessSizeData">
+                  <div class="size-info">
+                    <span class="size-name">{{ size.size }}</span>
+                    <span class="size-count">{{ size.count }} companies</span>
+                  </div>
+                  <div class="size-bar">
+                    <div
+                      class="size-fill"
+                      [style.width.%]="size.percentage"
+                    ></div>
+                  </div>
+                  <div class="size-percentage">
+                    {{ size.percentage | number : "1.0-0" }}%
+                  </div>
+                </div> -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Section -->
+      <section class="charts-section">
+        <div class="charts-header">
+          <h3 class="section-title">Visual Analytics</h3>
+          <p class="charts-description">
+            Comprehensive charts and data visualizations for agroprocessor
+            analysis
+          </p>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Regional Distribution</h4>
+              <p class="chart-description">
+                Geographic spread across Belize's districts
+              </p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="districtChartData"
+                [options]="districtChartOptions"
+                type="pie"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Business Size Distribution</h4>
+              <p class="chart-description">Companies by scale of operation</p>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="businessSizeChartData"
+                [options]="businessSizeChartOptions"
+                type="bar"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <!-- Export Section -->
+  <section class="export-section">
+    <div class="export-content">
+      <h3>Export & Download Options</h3>
+      <p>
+        Generate reports in multiple formats for analysis, planning, and policy
+        decisions
+      </p>
+
+      <div class="export-categories">
+        <div class="export-category">
+          <h4><i class="fas fa-file-csv"></i> CSV Data Exports</h4>
+          <p>Raw data for spreadsheet analysis and further processing</p>
+          <div class="export-buttons">
+            <button class="btn btn-primary" (click)="exportProcessorsListCsv()">
+              <i class="fas fa-list"></i>
+              Processors List
+            </button>
+            <button class="btn btn-primary" (click)="exportSummaryDataCsv()">
+              <i class="fas fa-chart-line"></i>
+              Summary Statistics
+            </button>
+          </div>
+        </div>
+
+        <div class="export-category">
+          <h4><i class="fas fa-file-pdf"></i> PDF Reports</h4>
+          <p>Formatted reports for printing and official documentation</p>
+          <div class="export-buttons">
+            <button class="btn btn-success" (click)="exportFullReportPdf()">
+              <i class="fas fa-file-alt"></i>
+              Comprehensive Report
+            </button>
+            <button
+              class="btn btn-success"
+              (click)="exportIndividualProfilesPdf()"
+            >
+              <i class="fas fa-user-tie"></i>
+              Individual Profiles
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

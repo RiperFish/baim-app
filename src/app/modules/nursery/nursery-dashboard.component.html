@@ -1,0 +1,262 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Nurseries Dashboard</h1>
+      <p class="page-subtitle">
+        Overview of plant nurseries and seedling suppliers
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/nursery/list" class="btn">
+        <i class="fas fa-list"></i>
+        View All
+      </a>
+
+<!--       <a routerLink="/nursery/help" class="btn">
+        <i class="fas fa-question-circle"></i>
+        Help
+      </a> -->
+      <a routerLink="/nursery/reports" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Reports & Analytics
+      </a>
+      <button class="btn btn-outline-secondary" (click)="downloadRegistrationForm()" title="Download printable registration form">
+        <i class="fas fa-file-pdf"></i>
+        Download Form (PDF)
+      </button>
+      <a routerLink="/nursery/create" class="btn btn-success">
+        <i class="fas fa-plus"></i>
+        Register New
+      </a>
+    </div>
+  </div>
+
+  <!-- Quick Statistics -->
+  <section class="quick-stats">
+    <div class="stats-grid">
+      <div class="stats-card fade-in" style="background: #bff0db90">
+        <div class="stat-card-title">
+          <div class="stat-icon total">
+            <i class="fas fa-seedling"></i>
+          </div>
+          <div class="stat-label">Total Nurseries</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalNurseries }}</div>
+          <div class="stat-detail">Registered operations</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #fae0c190">
+        <div class="stat-card-title">
+          <div class="stat-icon active">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-label">Active Nurseries</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ activeNurseries }}</div>
+          <div class="stat-detail">Currently operating</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #f3c5c590">
+        <div class="stat-card-title">
+          <div class="stat-icon plants">
+            <i class="fas fa-leaf"></i>
+          </div>
+          <div class="stat-label">Plant Types</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalPlantTypes }}</div>
+          <div class="stat-detail">Different varieties</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #d5d2fe90">
+        <div class="stat-card-title">
+          <div class="stat-icon home">
+            <i class="fas fa-home"></i>
+          </div>
+          <div class="stat-label">Home Scale</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ homeScaleNurseries }}</div>
+          <div class="stat-detail">Small operations</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Activity -->
+  <section class="recent-activity">
+    <div class="activity-grid">
+      <div class="activity-card">
+        <!-- <div class="card-header">
+          <h3><i class="fas fa-clock"></i> Recent Registrations</h3>
+        </div> -->
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-clock"></i>
+            </div>
+            Recent Registrations
+          </h3>
+        </div>
+        <div class="card-content card-table-container">
+          <table style="width: 100%">
+            <thead>
+              <th>Nursery</th>
+              <th>District</th>
+              <th>Scale</th>
+              <th>Owner</th>
+              <th>Created</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </thead>
+            <tbody>
+              <tr *ngFor="let nursery of recentNurseries">
+                <td>{{ nursery.nameOfNursery }}</td>
+                <td>{{ getDistrictName(nursery.district) }}</td>
+                <td>{{ nursery.scale }}</td>
+                <td>{{ nursery.ownerOperatorName }}</td>
+                <td>{{ nursery.createdDate | date : "shortDate" }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-success]="nursery.status === 'active'"
+                    [class.badge-warning]="nursery.status === 'pending'"
+                    [class.badge-danger]="nursery.status === 'inactive'"
+                  >
+                    <div class="badge-dot"></div>
+                    {{ nursery.status | titlecase }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <a
+                      [routerLink]="['/nursery/view', nursery.uuid]"
+                      class="btn"
+                    >
+                      <i class="fas fa-eye"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="activity-list" style="display: none">
+            <div class="activity-item" *ngFor="let nursery of recentNurseries">
+              <div class="activity-info">
+                <h4>{{ nursery.nameOfNursery }}</h4>
+                <p>
+                  {{ getDistrictName(nursery.district) }} • {{ nursery.scale }} •
+                  {{ nursery.ownerOperatorName }}
+                </p>
+                <small>{{ nursery.createdDate | date : "shortDate" }}</small>
+              </div>
+              <div class="activity-actions">
+                <span
+                  class="badge"
+                  [class.badge-success]="nursery.status === 'active'"
+                  [class.badge-warning]="nursery.status === 'pending'"
+                  [class.badge-danger]="nursery.status === 'inactive'"
+                >
+                  {{ nursery.status | titlecase }}
+                </span>
+                <a
+                  [routerLink]="['/nursery/view', nursery.uuid]"
+                  class="btn btn-sm btn-secondary"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+              </div>
+            </div>
+            <div class="empty-state" *ngIf="recentNurseries.length === 0">
+              <i class="fas fa-seedling"></i>
+              <p>No recent registrations</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-map-marker-alt"></i>
+            </div>
+            Regional Distribution
+          </h3>
+        </div>
+        <div class="card-content card-table-container">
+          <table style="width: 100%">
+            <thead>
+              <th>District</th>
+              <th>Count</th>
+              <th>Progress</th>
+              <!-- <th>Percentage</th> -->
+            </thead>
+            <tbody>
+              <tr *ngFor="let region of regionalData">
+                <td>{{ region.region }}</td>
+                <td>{{ region.count }}</td>
+                <td>
+                  <div class="region-percentage">
+                    {{ region.percentage | number : "1.0-0" }}%
+                  </div>
+                  <div class="region-bar">
+                    <div
+                      class="region-fill"
+                      [style.width.%]="region.percentage"
+                    ></div>
+                  </div>
+                </td>
+                <!-- <td>
+                  <div class="region-percentage">
+                    {{ region.percentage | number : "1.0-0" }}%
+                  </div>
+                </td> -->
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="quick-actions" style="display: none;">
+    <div class="actions-grid">
+      <a routerLink="/nursery/create" class="action-card primary">
+        <div class="action-icon">
+          <i class="fas fa-plus"></i>
+        </div>
+        <div class="action-content">
+          <h3>Register New Nursery</h3>
+          <p>Add a new plant nursery to the registry</p>
+        </div>
+      </a>
+
+      <a routerLink="/nursery/list" class="action-card secondary">
+        <div class="action-icon">
+          <i class="fas fa-list"></i>
+        </div>
+        <div class="action-content">
+          <h3>Browse All Nurseries</h3>
+          <p>View and manage all registered nurseries</p>
+        </div>
+      </a>
+
+      <a routerLink="/nursery/produced-plants" class="action-card info">
+        <div class="action-icon">
+          <i class="fas fa-seedling"></i>
+        </div>
+        <div class="action-content">
+          <h3>Plant Production</h3>
+          <p>View plant production across all nurseries</p>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

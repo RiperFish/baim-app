@@ -1,0 +1,168 @@
+<div class="products-management">
+  <div class="products-header">
+    <h4><i class="fas fa-box"></i> Products</h4>
+    <button 
+      *ngIf="!readonly" 
+      type="button" 
+      class="btn btn-sm btn-primary" 
+      (click)="addProduct()">
+      <i class="fas fa-plus"></i> Add Product
+    </button>
+  </div>
+
+  <form [formGroup]="productsForm">
+    <div formArrayName="products">
+      <div 
+        *ngFor="let product of productsArray.controls; let i = index" 
+        [formGroupName]="i" 
+        class="product-item"
+        [class.readonly]="readonly">
+        
+        <div class="product-header">
+          <h5>Product {{ i + 1 }}</h5>
+          <div class="product-actions" *ngIf="!readonly">
+            <button 
+              type="button" 
+              class="btn btn-sm btn-danger" 
+              (click)="removeProduct(i)"
+              [disabled]="productsArray.length === 1">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="product-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Product Name *</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                formControlName="productName"
+                [readonly]="readonly"
+                (input)="onProductChange()">
+              <div class="error-message" *ngIf="product.get('productName')?.invalid && product.get('productName')?.touched">
+                Product name is required
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Product Type *</label>
+              <select 
+                class="form-control" 
+                formControlName="productType"
+                [disabled]="readonly"
+                (change)="onProductChange()">
+                <option value="">Select Product Type</option>
+                <option *ngFor="let type of productTypeOptions" [value]="type">{{ type }}</option>
+              </select>
+              <div class="error-message" *ngIf="product.get('productType')?.invalid && product.get('productType')?.touched">
+                Product type is required
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Packaging Material *</label>
+              <select 
+                class="form-control" 
+                formControlName="packagingMaterial"
+                [disabled]="readonly"
+                (change)="onProductChange()">
+                <option value="">Select Packaging</option>
+                <option *ngFor="let material of packagingMaterialOptions" [value]="material">{{ material }}</option>
+              </select>
+              <div class="error-message" *ngIf="product.get('packagingMaterial')?.invalid && product.get('packagingMaterial')?.touched">
+                Packaging material is required
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Target Market</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                formControlName="targetMarket"
+                [readonly]="readonly"
+                (input)="onProductChange()"
+                placeholder="e.g., Local retail, Export markets">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Raw Materials *</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                formControlName="rawMaterials"
+                [readonly]="readonly"
+                (input)="onProductChange()"
+                placeholder="e.g., Fresh tomatoes, Onions">
+              <div class="error-message" *ngIf="product.get('rawMaterials')?.invalid && product.get('rawMaterials')?.touched">
+                Raw materials are required
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Raw Material Supplier</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                formControlName="rawMaterialSupplier"
+                [readonly]="readonly"
+                (input)="onProductChange()"
+                placeholder="e.g., Local farmers cooperative">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Product Sizes</label>
+            <div class="sizes-container">
+              <div class="size-input" *ngIf="!readonly">
+                <input 
+                  type="text" 
+                  class="form-control"
+                  #sizeInput
+                  placeholder="Enter size (e.g., 250ml, 1kg)">
+                <button 
+                  type="button" 
+                  class="btn btn-secondary btn-sm"
+                  (click)="addProductSize(i, sizeInput.value); sizeInput.value = ''">
+                  Add
+                </button>
+              </div>
+              <div class="sizes-list">
+                <span 
+                  class="size-tag" 
+                  *ngFor="let size of product.get('productSizes')?.value; let sizeIndex = index">
+                  {{ size }}
+                  <button 
+                    *ngIf="!readonly"
+                    type="button" 
+                    class="remove-size"
+                    (click)="removeProductSize(i, sizeIndex)">×</button>
+                </span>
+                <span *ngIf="!product.get('productSizes')?.value?.length" class="no-sizes">
+                  No sizes specified
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-status" *ngIf="!readonly">
+          <span 
+            class="status-indicator"
+            [class.valid]="isProductValid(i)"
+            [class.invalid]="!isProductValid(i)">
+            <i class="fas" [class.fa-check-circle]="isProductValid(i)" [class.fa-exclamation-circle]="!isProductValid(i)"></i>
+            {{ isProductValid(i) ? 'Valid' : 'Incomplete' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="products-summary" *ngIf="readonly && products.length === 0">
+    <p class="no-products">No products registered</p>
+  </div>
+</div>

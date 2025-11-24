@@ -1,0 +1,262 @@
+<div class="dashboard-content-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Cost of Production Dashboard</h1>
+      <p class="page-subtitle">
+        Analysis of agricultural production costs by commodity and region
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/cost-of-production/list" class="btn">
+        <i class="fas fa-list"></i>
+        View All
+      </a>
+      <button class="btn btn-outline-secondary" (click)="downloadRegistrationForm()" title="Download printable registration form">
+        <i class="fas fa-file-pdf"></i>
+        Download Form (PDF)
+      </button>
+      <!--<a *ngIf="canCreate()" routerLink="/cost-of-production/create" class="btn btn-success">
+                <i class="fas fa-plus"></i>
+                Add New Record
+            </a>-->
+      <a routerLink="/cost-of-production/help" class="btn">
+        <i class="fas fa-question-circle"></i>
+        Help
+      </a>
+      <a routerLink="/cost-of-production/reports" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Reports & Analytics
+      </a>
+      <!--<button class="btn btn-secondary" (click)="exportReport()">
+                <i class="fas fa-file-export"></i>
+                Export
+            </button>-->
+    </div>
+  </div>
+
+  <!-- Quick Stats -->
+  <section class="quick-stats">
+    <div class="stats-grid">
+      <div class="stats-card fade-in" style="background: #bff0db90">
+        <div class="stat-card-title">
+          <div class="stat-icon total">
+            <i class="fas fa-database"></i>
+          </div>
+          <div class="stat-label">Total Records</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ totalRecords }}</div>
+          <div class="stat-detail">All COP entries</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #fae0c190">
+        <div class="stat-card-title">
+          <div class="stat-icon active">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-label">Validated Records</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ validatedRecords }}</div>
+          <div class="stat-detail">Approved by reviewers</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #f3c5c590">
+        <div class="stat-card-title">
+          <div class="stat-icon home">
+            <i class="fas fa-hourglass-half"></i>
+          </div>
+          <div class="stat-label">Pending Validation</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ pendingRecords }}</div>
+          <div class="stat-detail">Awaiting review</div>
+        </div>
+      </div>
+
+      <div class="stats-card fade-in" style="background: #d5d2fe90">
+        <div class="stat-card-title">
+          <div class="stat-icon plants"><i class="fas fa-dollar-sign"></i></div>
+          <div class="stat-label">Avg Cost/Unit (BZD)</div>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ avgCostPerUnit | number : "1.2-2" }}</div>
+          <div class="stat-detail">Across validated entries</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent + Regional -->
+  <section class="recent-activity">
+    <div class="activity-grid">
+      <!-- Recent Records -->
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon"><i class="fas fa-clock"></i></div>
+            Recent Records
+          </h3>
+        </div>
+
+        <div class="card-content">
+          <table style="width: 100%">
+            <thead>
+              <th>Name</th>
+              <th>District</th>
+              <th>Production Area</th>
+              <th>Season</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of recentRecords">
+                <td>{{ r.commodity?.name || "Unknown" }}</td>
+                <td>{{ recordSubtitle(r).split(" • ")[0] }}</td>
+                <td>{{ recordSubtitle(r).split(" • ")[1] }}</td>
+                <td>{{ recordSubtitle(r).split(" • ")[2] }}</td>
+                <td>{{ recordDate(r) }}</td>
+                <td>
+                  <span class="badge" [ngClass]="statusBadgeClass(r)">
+                    <div class="badge-dot"></div>
+                    {{ r?.approvalStatus || "Pending" | titlecase }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <a
+                      [routerLink]="['/cost-of-production/view', r.uuid]"
+                      class="btn btn-sm"
+                    >
+                      <i class="fas fa-eye"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="activity-list" style="display: none">
+            <div class="activity-item" *ngFor="let r of recentRecords">
+              <div class="activity-info">
+                <h4>{{ r.commodity?.name || "Unknown" }}</h4>
+                <p>{{ recordSubtitle(r) }}</p>
+                <small>{{ recordDate(r) }}</small>
+              </div>
+              <div class="activity-actions">
+                <span class="badge" [ngClass]="statusBadgeClass(r)">
+                  <div class="badge-dot"></div>
+                  {{ r?.approvalStatus || "Pending" | titlecase }}
+                </span>
+
+                <a
+                  [routerLink]="['/cost-of-production/view', r.uuid]"
+                  class="btn btn-sm btn-secondary"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+              </div>
+            </div>
+
+            <div class="empty-state" *ngIf="recentRecords.length === 0">
+              <i class="fas fa-tractor"></i>
+              <p>No recent COP records</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Regional Distribution -->
+      <div class="activity-card">
+        <div class="card-header">
+          <h3>
+            <div class="card-header-icon">
+              <i class="fas fa-map-marker-alt"></i>
+            </div>
+            Regional Distribution
+          </h3>
+        </div>
+        <div class="card-content">
+          <table style="width: 100%">
+            <thead>
+              <th>Region</th>
+              <th>Records</th>
+              <th>%</th>
+            </thead>
+            <tbody>
+              <tr *ngFor="let region of regionalData">
+                <td>{{ region.region }}</td>
+                <td>{{ region.count }}</td>
+                <td>
+                  <div class="region-percentage">
+                    {{ region.percentage | number : "1.0-0" }}%
+                  </div>
+                  <div class="region-bar">
+                    <div
+                      class="region-fill"
+                      [style.width.%]="region.percentage"
+                    ></div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="region-list" style="display: none">
+            <div class="region-item" *ngFor="let region of regionalData">
+              <div class="region-info">
+                <span class="region-name">{{ region.region }}</span>
+                <span class="region-count">{{ region.count }} records</span>
+              </div>
+              <div class="region-bar">
+                <div
+                  class="region-fill"
+                  [style.width.%]="region.percentage"
+                ></div>
+              </div>
+              <div class="region-percentage">
+                {{ region.percentage | number : "1.0-0" }}%
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="quick-actions" style="display: none">
+    <div class="actions-grid">
+      <a
+        *ngIf="canCreate()"
+        routerLink="/cost-of-production/create"
+        class="action-card primary"
+      >
+        <div class="action-icon"><i class="fas fa-plus"></i></div>
+        <div class="action-content">
+          <h3>Add New Record</h3>
+          <p>Create a new cost of production analysis</p>
+        </div>
+      </a>
+
+      <a routerLink="/cost-of-production/list" class="action-card secondary">
+        <div class="action-icon"><i class="fas fa-folder-open"></i></div>
+        <div class="action-content">
+          <h3>Browse All Records</h3>
+          <p>View and manage all production records</p>
+        </div>
+      </a>
+
+      <a routerLink="/cost-of-production/reports" class="action-card info">
+        <div class="action-icon"><i class="fas fa-chart-line"></i></div>
+        <div class="action-content">
+          <h3>View Analytics</h3>
+          <p>Detailed reports and trend analysis</p>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

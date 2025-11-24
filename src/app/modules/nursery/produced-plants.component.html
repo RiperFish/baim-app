@@ -1,0 +1,321 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Plant Production Overview</h1>
+      <p class="page-subtitle">Production records from all nurseries</p>
+    </div>
+    <a routerLink="/nursery/list" class="btn btn-secondary">
+      <i class="fas fa-arrow-left"></i>
+      Back to Nurseries
+    </a>
+  </div>
+
+  <div class="info-notice">
+    <i class="fas fa-info-circle info-icon"></i>
+    <span
+      >Production records are managed through individual nurseries. This is a
+      read-only overview of all production across nurseries.</span
+    >
+  </div>
+
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button
+        class="btn btn-sm"
+        (click)="
+          clearFilters(
+            searchInput,
+            typeFilter,
+            propagationFilter,
+            availabilityFilter,
+            technologyFilter
+          )
+        "
+      >
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+    <!-- Search and Filter Section -->
+    <div>
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Search Plants</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by plant name or variety..."
+            #searchInput
+            (input)="
+              filterProducedPlants(
+                searchInput.value,
+                typeFilter.value,
+                propagationFilter.value,
+                availabilityFilter.value,
+                technologyFilter.value
+              )
+            "
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Plant Type</label>
+          <select
+            class="form-control"
+            #typeFilter
+            (change)="
+              filterProducedPlants(
+                searchInput.value,
+                typeFilter.value,
+                propagationFilter.value,
+                availabilityFilter.value,
+                technologyFilter.value
+              )
+            "
+          >
+            <option value="">All Types</option>
+            <option *ngFor="let type of plantTypes" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Propagation Method</label>
+          <select
+            class="form-control"
+            #propagationFilter
+            (change)="
+              filterProducedPlants(
+                searchInput.value,
+                typeFilter.value,
+                propagationFilter.value,
+                availabilityFilter.value,
+                technologyFilter.value
+              )
+            "
+          >
+            <option value="">All Methods</option>
+            <option *ngFor="let method of propagationMethods" [value]="method">
+              {{ formatStringToCapitalized(method) }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Availability</label>
+          <select
+            class="form-control"
+            #availabilityFilter
+            (change)="
+              filterProducedPlants(
+                searchInput.value,
+                typeFilter.value,
+                propagationFilter.value,
+                availabilityFilter.value,
+                technologyFilter.value
+              )
+            "
+          >
+            <option value="">All</option>
+            <option
+              *ngFor="let availability of availabilityOptions"
+              [value]="availability"
+            >
+              {{ formatStringToCapitalized(availability) }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Technology</label>
+          <select
+            class="form-control"
+            #technologyFilter
+            (change)="
+              filterProducedPlants(
+                searchInput.value,
+                typeFilter.value,
+                propagationFilter.value,
+                availabilityFilter.value,
+                technologyFilter.value
+              )
+            "
+          >
+            <option value="">All Technologies</option>
+            <option *ngFor="let tech of technologyOptions" [value]="tech">
+              {{ formatStringToCapitalized(tech) }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Table -->
+  <div class="data-table">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Plant Name</th>
+            <th>Type</th>
+            <th>Variety</th>
+            <th>Propagation Method</th>
+            <th>Nursery</th>
+            <th>Technology</th>
+            <th>Availability</th>
+            <th class="hide-mobile">Quantity</th>
+            <th class="hide-mobile">Price/Unit</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let plant of filteredProducedPlants" class="table-row">
+            <td>
+              <div class="plant-info">
+                <strong>{{ plant.plantName }}</strong>
+                <!-- Show enriched info if available from PlantVariety -->
+                <small
+                  *ngIf="getEnrichedPlantInfo(plant) as enrichedInfo"
+                  class="plant-description"
+                >
+                  {{ enrichedInfo.scientificName }}
+                </small>
+              </div>
+            </td>
+            <td>{{ plant.plantType }}</td>
+            <td>{{ plant.plantVariety }}</td>
+            <td>{{ formatStringToCapitalized(plant.propagationMethod) }}</td>
+            <td>
+              <a
+                [routerLink]="['/nursery/view', plant.nurseryId]"
+                class="nursery-link"
+              >
+                {{ getNurseryName(plant.nurseryId) }}
+              </a>
+            </td>
+            <td>{{ formatStringToCapitalized(plant.technologyUsed) }}</td>
+            <td>
+              <span
+                class="badge"
+                [class]="
+                  plant.availability === 'Year-round'
+                    ? 'year-round'
+                    : 'seasonal'
+                "
+              >
+                {{ formatStringToCapitalized(plant.availability) }}
+              </span>
+              <small *ngIf="plant.seasonalDetails" class="seasonal-details">
+                ({{ plant.seasonalDetails }})
+              </small>
+            </td>
+            <td class="hide-mobile">
+              {{ plant.quantity ? (plant.quantity | number) : "N/A" }}
+            </td>
+            <td class="hide-mobile">
+              {{
+                plant.pricePerUnit
+                  ? "BZD " +
+                    (plant.pricePerUnit | number : "1.2-2") +
+                    "/" +
+                    plant.unit
+                  : "N/A"
+              }}
+            </td>
+            <td>
+              <div class="action-buttons">
+                <a
+                  [routerLink]="['/nursery/view', plant.nurseryId]"
+                  class="btn btn-sm"
+                  title="View Nursery"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredProducedPlants.length === 0">
+            <td colspan="10" class="no-data">No production records found</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Card Layout -->
+    <div class="mobile-cards">
+      <div class="mobile-card" *ngFor="let plant of filteredProducedPlants">
+        <div class="mobile-card-header">
+          <div>
+            <h4 class="mobile-card-title">{{ plant.plantName }}</h4>
+            <p class="mobile-card-subtitle">
+              {{ plant.plantVariety }} • {{ plant.plantType }}
+            </p>
+          </div>
+          <div class="mobile-card-tags">
+            <span
+              class="badge"
+              [class]="
+                plant.availability === 'Year-round' ? 'year-round' : 'seasonal'
+              "
+            >
+              {{ plant.availability }}
+            </span>
+          </div>
+        </div>
+
+        <div class="mobile-card-content">
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Nursery</span>
+            <span class="mobile-card-value">{{
+              getNurseryName(plant.nurseryId)
+            }}</span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Propagation</span>
+            <span class="mobile-card-value">{{ plant.propagationMethod }}</span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Technology</span>
+            <span class="mobile-card-value">{{ plant.technologyUsed }}</span>
+          </div>
+          <div class="mobile-card-field" *ngIf="plant.quantity">
+            <span class="mobile-card-label">Quantity</span>
+            <span class="mobile-card-value"
+              >{{ plant.quantity | number }} {{ plant.unit }}s</span
+            >
+          </div>
+          <div class="mobile-card-field" *ngIf="plant.pricePerUnit">
+            <span class="mobile-card-label">Price</span>
+            <span class="mobile-card-value"
+              >BZD {{ plant.pricePerUnit | number : "1.2-2" }}/{{
+                plant.unit
+              }}</span
+            >
+          </div>
+          <div class="mobile-card-field" *ngIf="plant.seasonalDetails">
+            <span class="mobile-card-label">Season</span>
+            <span class="mobile-card-value">{{ plant.seasonalDetails }}</span>
+          </div>
+        </div>
+
+        <div class="mobile-card-actions">
+          <a
+            [routerLink]="['/nursery/view', plant.nurseryId]"
+            class="btn btn-sm btn-secondary"
+          >
+            <i class="fas fa-external-link-alt"></i>
+            View Nursery
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,587 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Plant Species Registry</h1>
+      <p class="page-subtitle">
+        Master registry of plant species available in Belize
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/plant-species/dashboard" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Dashboard
+      </a>
+      <a routerLink="/plant-species/relationships" class="btn btn-info">
+        <i class="fas fa-sitemap"></i>
+        Relationships
+      </a>
+      <a routerLink="/plant-species/create" class="btn btn-success">
+        <i class="fas fa-plus"></i>
+        Register New
+      </a>
+    </div>
+  </div>
+
+  <!-- Registration Form -->
+  <div class="form-container" *ngIf="showForm">
+    <div class="card">
+      <div class="form-header">
+        <h3><i class="fas fa-leaf"></i> Register New Plant Species</h3>
+        <p class="form-subtitle">
+          Add a new plant species to the master registry
+        </p>
+      </div>
+      <form [formGroup]="speciesForm" (ngSubmit)="onSubmit()">
+        <!-- Basic Information Section -->
+        <div class="form-section">
+          <h4><i class="fas fa-info-circle"></i> Basic Information</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Common Name *</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="commonName"
+                placeholder="e.g., Mango, Tomato, Pine"
+                [class.error]="isFieldInvalid('commonName')"
+              />
+              <div class="error-message" *ngIf="isFieldInvalid('commonName')">
+                Common name is required
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Species Name</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="speciesName"
+                placeholder="e.g., Mangifera, Solanum"
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Scientific Name</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="scientificName"
+                placeholder="e.g., Mangifera indica"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Family</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="family"
+                placeholder="e.g., Anacardiaceae"
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select class="form-control" formControlName="category">
+                <option value="">Select Category</option>
+                <option
+                  *ngFor="let category of categories"
+                  [value]="category.value"
+                ></option>
+                <option
+                  *ngFor="let category of categories"
+                  [value]="category.value"
+                >
+                  {{ category.displayName }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Species Code</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="code"
+                placeholder="e.g., SP001"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Additional Information Section -->
+        <div class="form-section">
+          <h4><i class="fas fa-file-text"></i> Additional Information</h4>
+
+          <div class="form-row">
+            <div class="form-group">
+              <div class="checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" formControlName="plantPriority" />
+                  <span class="checkmark"></span>
+                  High Priority Species
+                </label>
+                <small class="form-help"
+                  >Mark as high priority for cultivation</small
+                >
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" formControlName="marketPlant" />
+                  <span class="checkmark"></span>
+                  Marketable Species
+                </label>
+                <small class="form-help"
+                  >Species suitable for commercial market</small
+                >
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea
+              class="form-control"
+              formControlName="description"
+              rows="4"
+              placeholder="Enter a detailed description of the plant species, including characteristics, uses, and growing conditions"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="isActive" />
+                <span class="checkmark"></span>
+                Active Species
+              </label>
+              <small class="form-help">Uncheck to create as inactive</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelForm()"
+          >
+            <i class="fas fa-times"></i>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="speciesForm.invalid || isLoading"
+          >
+            <span *ngIf="isLoading" class="spinner"></span>
+            <i *ngIf="!isLoading" class="fas fa-save"></i>
+            Register Species
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filter Controls -->
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button
+        class="btn btn-sm"
+        (click)="
+          clearFilters(searchInput, categoryFilter, familyFilter, activeFilter)
+        "
+      >
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+    <div class="search-filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Common Name</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by common name..."
+            #searchInput
+            (input)="
+              filterSpecies(
+                searchInput.value,
+                categoryFilter.value,
+                familyFilter.value,
+                activeFilter.value
+              )
+            "
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Category</label>
+          <select
+            class="form-control"
+            #categoryFilter
+            (change)="
+              filterSpecies(
+                searchInput.value,
+                categoryFilter.value,
+                familyFilter.value,
+                activeFilter.value
+              )
+            "
+          >
+            <option value="">All Categories</option>
+            <option
+              *ngFor="let category of categories"
+              [value]="category.value"
+            >
+              {{ getCategoryDisplayName(category.value) }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Family</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by family..."
+            #familyFilter
+            (input)="
+              filterSpecies(
+                searchInput.value,
+                categoryFilter.value,
+                familyFilter.value,
+                activeFilter.value
+              )
+            "
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Status</label>
+          <select
+            class="form-control"
+            #activeFilter
+            (change)="
+              filterSpecies(
+                searchInput.value,
+                categoryFilter.value,
+                familyFilter.value,
+                activeFilter.value
+              )
+            "
+          >
+            <option value="">All Status</option>
+            <option value="true">Active Only</option>
+            <option value="false">Inactive Only</option>
+          </select>
+        </div>
+
+        <!-- <div class="filter-group">
+          <label>&nbsp;</label>
+          <button
+            class="btn btn-secondary"
+            (click)="clearFilters()"
+            style="width: 100%"
+          >
+            <i class="fas fa-times"></i> Clear Filters
+          </button>
+        </div> -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Species List -->
+  <div class="species-list" *ngIf="!showForm">
+    <!-- Desktop Table -->
+    <div class="table-container">
+      <div class="table-header">
+        <h3>
+          Registered Plant Species
+          <span *ngIf="!isLoading"
+            >({{ totalRecords }} total, showing
+            {{ filteredSpecies.length }})</span
+          >
+          <span *ngIf="isLoading">Loading...</span>
+        </h3>
+        <div
+          class="pagination-controls-top"
+          *ngIf="!isLoading && totalPages > 1"
+        >
+          <select
+            class="form-control page-size-select"
+            [value]="pageSize"
+            (change)="changePageSize(+$any($event.target).value)"
+          >
+            <option [value]="10">10 per page</option>
+            <option [value]="20">20 per page</option>
+            <option [value]="50">50 per page</option>
+            <option [value]="100">100 per page</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive" *ngIf="!isLoading; else busy">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Common Name</th>
+              <th>Code</th>
+              <th class="hide-mobile">Priority</th>
+              <th class="hide-mobile">Marketable</th>
+              <th class="hide-mobile">Scientific Name</th>
+              <th class="hide-mobile">Family</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th class="hide-mobile">Created</th>
+              <th style="width: 130px">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let species of filteredSpecies; trackBy: trackByUuid"
+              class="fade-in"
+            >
+              <td>
+                <div class="species-info">
+                  <strong>{{ species.commonName }}</strong>
+                  <p *ngIf="species.description" class="species-description">
+                    {{ species.description }}
+                  </p>
+                </div>
+              </td>
+              <td>{{ species.code || "N/A" }}</td>
+              <td class="hide-mobile">
+                <i
+                  class="fas fa-star"
+                  [style.color]="species.plantPriority ? '#ffc107' : '#e0e0e0'"
+                  [title]="
+                    species.plantPriority ? 'High Priority' : 'Normal Priority'
+                  "
+                ></i>
+              </td>
+              <td class="hide-mobile">
+                <i
+                  class="fas fa-check-circle"
+                  [style.color]="species.marketPlant ? '#4caf50' : '#e0e0e0'"
+                  [title]="
+                    species.marketPlant ? 'Marketable' : 'Not Marketable'
+                  "
+                ></i>
+              </td>
+              <td class="scientific-name hide-mobile">
+                {{ species.scientificName || "N/A" }}
+              </td>
+              <td class="hide-mobile">{{ species.family || "N/A" }}</td>
+              <td>
+                <span
+                  class="category-badge"
+                  [class]="
+                    'category-' + (species.category || 'other').toLowerCase()
+                  "
+                >
+                  {{
+                    species.category
+                      ? getCategoryDisplayName(species.category)
+                      : "N/A"
+                  }}
+                </span>
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-success]="species.isActive"
+                  [class.badge-danger]="!species.isActive"
+                >
+                  <div class="badge-dot"></div>
+                  {{ species.isActive ? "Active" : "Inactive" }}
+                </span>
+              </td>
+              <td class="hide-mobile">
+                {{ species.createdDate | date : "shortDate" }}
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button
+                    *ngIf="canViewSpecies()"
+                    class="btn btn-sm"
+                    [routerLink]="['/plant-species/view', species.uuid]"
+                    title="View Details"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button
+                    class="btn btn-sm btn-secondary"
+                    *ngIf="canEditSpecies()"
+                    [routerLink]="['/plant-species/edit', species.uuid]"
+                    title="Edit"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button
+                    *ngIf="canDeleteSpecies()"
+                    class="btn btn-sm btn-danger"
+                    (click)="deleteSpecies(species.uuid!)"
+                    title="Delete"
+                  >
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredSpecies.length === 0">
+              <td colspan="10" class="no-data">
+                No plant species found matching your criteria.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #busy>
+        <div style="padding: 20px">
+          <span class="spinner"></span> Loading plant species…
+        </div>
+      </ng-template>
+
+      <!-- Mobile Card Layout -->
+      <div class="mobile-cards" *ngIf="!isLoading">
+        <div class="mobile-card" *ngFor="let species of filteredSpecies">
+          <div class="mobile-card-header">
+            <div>
+              <h4 class="mobile-card-title">{{ species.commonName }}</h4>
+              <p class="mobile-card-subtitle">
+                {{ species.scientificName || "No scientific name" }}
+              </p>
+            </div>
+            <div class="mobile-card-tags">
+              <span
+                class="badge"
+                [class.badge-success]="species.isActive"
+                [class.badge-danger]="!species.isActive"
+              >
+                {{ species.isActive ? "Active" : "Inactive" }}
+              </span>
+            </div>
+          </div>
+
+          <div class="mobile-card-content">
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Code</span>
+              <span class="mobile-card-value">{{ species.code || "N/A" }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Priority</span>
+              <span class="mobile-card-value">{{
+                species.plantPriority ? "Yes" : "No"
+              }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Marketable</span>
+              <span class="mobile-card-value">{{
+                species.marketPlant ? "Yes" : "No"
+              }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Family</span>
+              <span class="mobile-card-value">{{
+                species.family || "N/A"
+              }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Category</span>
+              <span class="mobile-card-value">{{
+                species.category
+                  ? getCategoryDisplayName(species.category)
+                  : "N/A"
+              }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Created</span>
+              <span class="mobile-card-value">{{
+                species.createdDate | date : "shortDate"
+              }}</span>
+            </div>
+          </div>
+
+          <div class="mobile-card-actions">
+            <button
+              class="btn btn-sm btn-secondary"
+              [routerLink]="['/plant-species/view', species.uuid]"
+            >
+              <i class="fas fa-eye"></i>
+            </button>
+            <button
+              *ngIf="canEditSpecies()"
+              class="btn btn-sm btn-secondary"
+              [routerLink]="['/plant-species/edit', species.uuid]"
+            >
+              <i class="fas fa-edit"></i>
+            </button>
+            <button
+              *ngIf="canDeleteSpecies()"
+              class="btn btn-sm btn-danger"
+              (click)="deleteSpecies(species.uuid!)"
+            >
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="no-data" *ngIf="filteredSpecies.length === 0">
+          No plant species found matching your criteria.
+        </div>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container" *ngIf="!isLoading && totalPages > 1">
+        <div class="pagination-info">
+          Showing {{ currentPage * pageSize + 1 }} to
+          {{ Math.min((currentPage + 1) * pageSize, totalRecords) }} of
+          {{ totalRecords }} species
+        </div>
+        <div class="pagination-controls">
+          <button
+            class="btn btn-sm"
+            [disabled]="currentPage === 0"
+            (click)="previousPage()"
+            title="Previous page"
+          >
+            <i class="fas fa-chevron-left"></i> Previous
+          </button>
+
+          <div class="page-numbers">
+            <button
+              *ngFor="let page of getPageNumbers()"
+              class="btn btn-sm"
+              [class.btn-primary]="page === currentPage"
+              [class.disabled]="page === -1"
+              (click)="page >= 0 && goToPage(page)"
+              [disabled]="page === -1"
+            >
+              {{ page === -1 ? "..." : page + 1 }}
+            </button>
+          </div>
+
+          <button
+            class="btn btn-sm"
+            [disabled]="currentPage >= totalPages - 1"
+            (click)="nextPage()"
+            title="Next page"
+          >
+            Next <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

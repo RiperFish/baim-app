@@ -1,0 +1,215 @@
+<div class="dashboard-content-container" *ngIf="copRecord">
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ copRecord.commodity?.name || '—' }}</h1>
+      <p class="page-subtitle">Cost of Production Summary</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="downloadPdf()">
+        <i class="fas fa-file-pdf"></i> Download PDF
+      </button>
+      <a [routerLink]="['/cost-of-production/view', copRecord.uuid]" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to View
+      </a>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="details-grid">
+    <!-- Production Information -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-seedling"></i></div>
+          Production Details
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Commodity:</label>
+          <span>{{ copRecord.commodity?.name || '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>District:</label>
+          <span>{{ copRecord.district?.name || copRecord.district || '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Season:</label>
+          <span class="season-badge" [class]="'season-' + (copRecord.season || '' | lowercase)">
+            {{ formatLabel(copRecord.season || '') }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Production System:</label>
+          <span class="system-badge" [class]="'system-' + (copRecord.productionSystem || '' | lowercase)">
+            {{ formatLabel(copRecord.productionSystem || '') }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Production Area:</label>
+          <span class="size-highlight">{{ copRecord.farmSize || 0 }} {{ copRecord.farmSizeUnit || '' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Yield per Acre:</label>
+          <span class="yield-highlight">
+            {{ copRecord.yieldPerAcre || 0 | number:'1.1-1' }} {{ copRecord.productionUnit || '' }}/acre
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cost Summary -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-dollar-sign"></i></div>
+          Cost Summary
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Variable Costs:</label>
+          <span class="cost-variable">BZD {{ (copRecord.totalVariableCosts || 0) | number:'1.2-2' }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Fixed Costs:</label>
+          <span class="cost-fixed">BZD {{ (copRecord.totalFixedCosts || 0) | number:'1.2-2' }}</span>
+        </div>
+        <div class="detail-row total-cost">
+          <label>Total Cost:</label>
+          <span class="cost-total">BZD {{ (copRecord.totalCosts || 0) | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Variable Costs Table -->
+  <div class="details-grid">
+    <div class="detail-section full-width">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-random"></i></div>
+          Variable Costs
+        </h3>
+      </div>
+      <div class="section-body">
+        <table class="cost-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Input Name</th>
+              <th>Cost Type</th>
+              <th>Quantity</th>
+              <th>Unit</th>
+              <th>Unit Cost (BZD)</th>
+              <th>Frequency</th>
+              <th>Dosage</th>
+              <th>Total (BZD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Variable Inputs -->
+            <ng-container *ngFor="let input of getVariableInputs(); let i = index">
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>{{ input.agriInput?.name || input.agriInputName || '—' }}</td>
+                <td>{{ formatLabel(input.costType || '') }}</td>
+                <td>{{ input.quantity || 0 }}</td>
+                <td>{{ input.unit?.name || '—' }}</td>
+                <td>{{ input.unitCost | number:'1.2-2' }}</td>
+                <td>{{ input.frequency || 1 }}× {{ formatLabel(input.frequencyUnit || '') }}</td>
+                <td>{{ input.dosage ? input.dosage + ' ' + (input.dosageUnit?.name || '') : '—' }}</td>
+                <td>{{ (input.quantity * input.unitCost * (input.frequency || 1)) | number:'1.2-2' }}</td>
+              </tr>
+            </ng-container>
+          </tbody>
+          <tfoot>
+            <tr class="total-row total-variable">
+              <td colspan="8" class="text-right">
+                <strong>Total Variable Cost</strong>
+              </td>
+              <td class="text-right">
+                <strong>BZD {{ (copRecord.totalVariableCosts || 0) | number:'1.2-2' }}</strong>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Fixed Costs Table -->
+    <div class="detail-section full-width">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-cogs"></i></div>
+          Fixed Costs
+        </h3>
+      </div>
+      <div class="section-body">
+        <table class="cost-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Input Name</th>
+              <th>Cost Type</th>
+              <th>Quantity</th>
+              <th>Unit</th>
+              <th>Unit Cost (BZD)</th>
+              <th>Frequency</th>
+              <th>Dosage</th>
+              <th>Total (BZD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Fixed Inputs -->
+            <ng-container *ngFor="let input of getFixedInputs(); let i = index">
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>{{ input.agriInput?.name || input.agriInputName || '—' }}</td>
+                <td>{{ formatLabel(input.costType || '') }}</td>
+                <td>{{ input.quantity || 0 }}</td>
+                <td>{{ input.unit?.name || '—' }}</td>
+                <td>{{ input.unitCost | number:'1.2-2' }}</td>
+                <td>{{ input.frequency || 1 }}× {{ formatLabel(input.frequencyUnit || '') }}</td>
+                <td>{{ input.dosage ? input.dosage + ' ' + (input.dosageUnit?.name || '') : '—' }}</td>
+                <td>{{ (input.quantity * input.unitCost * (input.frequency || 1)) | number:'1.2-2' }}</td>
+              </tr>
+            </ng-container>
+          </tbody>
+          <tfoot>
+            <tr class="total-row total-fixed">
+              <td colspan="8" class="text-right">
+                <strong>Total Fixed Cost</strong>
+              </td>
+              <td class="text-right">
+                <strong>BZD {{ (copRecord.totalFixedCosts || 0) | number:'1.2-2' }}</strong>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes Section -->
+  <div class="details-grid">
+    <div class="detail-section full-width">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-comment"></i></div>
+          Notes
+        </h3>
+      </div>
+      <div class="section-body">
+        <p>{{ copRecord.notes || 'No additional notes provided.' }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="!copRecord">
+  <div class="spinner"></div>
+  <p>Loading summary...</p>
+</div>

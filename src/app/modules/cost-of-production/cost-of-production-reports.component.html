@@ -1,0 +1,592 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Cost of Production Reports & Analytics</h1>
+      <p class="page-subtitle">
+        Comprehensive analysis and time series reporting for agricultural
+        production costs
+      </p>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <a routerLink="/cost-of-production/dashboard" class="btn btn-secondary">
+      <i class="fas fa-arrow-left"></i>
+      Back to Dashboard
+    </a>
+  </div>
+
+  <!-- Filter Controls -->
+
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon"><i class="fas fa-filter"></i></div>
+        Search & Filter Options
+      </h3>
+      <button class="btn btn-sm" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+    <div class="filter-content">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Commodity</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedCommodity"
+            (change)="applyFilters()"
+          >
+            <option value="">All Commodities</option>
+            <option *ngFor="let commodity of commodities" [value]="commodity">
+              {{ commodity }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>District</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedDistrict"
+            (change)="applyFilters()"
+          >
+            <option value="">All Districts</option>
+            <option *ngFor="let district of districts" [value]="district">
+              {{ district }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Season</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedSeason"
+            (change)="applyFilters()"
+          >
+            <option value="">All Seasons</option>
+            <option *ngFor="let season of seasons" [value]="season">
+              {{ season }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Production System</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedProductionSystem"
+            (change)="applyFilters()"
+          >
+            <option value="">All Systems</option>
+            <option *ngFor="let system of productionSystems" [value]="system">
+              {{ system }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Production Area Category</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedFarmSizeCategory"
+            (change)="applyFilters()"
+          >
+            <option value="">All Production Areas</option>
+            <option *ngFor="let size of farmSizeCategories" [value]="size">
+              {{ size }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Status</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedStatus"
+            (change)="applyFilters()"
+          >
+            <option value="">All Statuses</option>
+            <option *ngFor="let status of statuses" [value]="status">
+              {{ status | titlecase }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Approval Status</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedApprovalStatus"
+            (change)="applyFilters()"
+          >
+            <option value="">All Approval Statuses</option>
+            <option *ngFor="let approvalStatus of approvalStatuses" [value]="approvalStatus">
+              {{ approvalStatus | titlecase }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Date From</label>
+          <input
+            type="date"
+            class="form-control"
+            [(ngModel)]="dateFrom"
+            (change)="applyFilters()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Date To</label>
+          <input
+            type="date"
+            class="form-control"
+            [(ngModel)]="dateTo"
+            (change)="applyFilters()"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Reports Content -->
+  <section class="filter-section">
+    <div id="reports-content">
+      <!-- Summary Statistics -->
+      <section class="summary-stats">
+        <h3 class="section-title">Summary Statistics</h3>
+        <div class="stats-grid">
+          <div class="stats-card" style="background: #bff0db90">
+            <div class="stat-card-title">
+              <div class="stat-icon total">
+                <i class="fas fa-chart-line"></i>
+              </div>
+              <div class="stat-label">Total Records</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ totalRecords }}</div>
+              <div class="stat-detail">
+                {{
+                  filteredRecords.length !== totalRecords
+                    ? "Filtered from " + allRecords.length
+                    : "Production records"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #fae0c190">
+            <div class="stat-card-title">
+              <div class="stat-icon validated">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <div class="stat-label">Validated Records</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ validatedRecords }}</div>
+              <div class="stat-detail">
+                {{
+                  (validatedRecords / totalRecords) * 100 | number : "1.0-0"
+                }}% validated
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #f3c5c590">
+            <div class="stat-card-title">
+              <div class="stat-icon cost">
+                <i class="fas fa-dollar-sign"></i>
+              </div>
+              <div class="stat-label">Avg Cost/Unit (BZD)</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">
+                {{ averageCostPerUnit | number : "1.2-2" }}
+              </div>
+              <div class="stat-detail">Across all commodities</div>
+            </div>
+          </div>
+
+          <div class="stats-card" style="background: #d5d2fe90">
+            <div class="stat-card-title">
+              <div class="stat-icon area">
+                <i class="fas fa-expand-arrows-alt"></i>
+              </div>
+              <div class="stat-label">Avg Cost/Acre (BZD)</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">
+                {{ averageCostPerAcre | number : "1.0-0" }}
+              </div>
+              <div class="stat-detail">Production efficiency</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Time Series Analysis -->
+      <section class="time-series-analysis">
+        <h3 class="section-title">Time Series Analysis</h3>
+        <div style="display: grid;gap: 16px;">
+          <div class="analysis-card">
+            <h4>Cost Trends by Quarter</h4>
+            <div class="trend-list">
+              <div class="trend-item" *ngFor="let trend of timeSeriesData">
+                <div class="trend-info">
+                  <span class="trend-period">{{ trend.period }}</span>
+                  <span class="trend-records"
+                    >{{ trend.recordCount }} records</span
+                  >
+                </div>
+                <div class="trend-metrics">
+                  <span class="cost-per-unit"
+                    >BZD
+                    {{ trend.averageCostPerUnit | number : "1.2-2" }}/unit</span
+                  >
+                  <span class="cost-per-acre"
+                    >BZD
+                    {{ trend.averageCostPerAcre | number : "1.0-0" }}/acre</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="analysis-card">
+            <h4>Commodity Performance</h4>
+            <div class="commodity-breakdown">
+              <div
+                class="commodity-item"
+                *ngFor="let commodity of commodityData"
+              >
+                <div class="commodity-info">
+                  <span class="commodity-name">{{ commodity.name }}</span>
+                  <span class="commodity-count"
+                    >{{ commodity.recordCount }} records</span
+                  >
+                </div>
+                <div class="commodity-cost">
+                  <span class="cost-value"
+                    >BZD
+                    {{ commodity.averageCostPerUnit | number : "1.2-2" }}</span
+                  >
+                  <span class="cost-label">avg/unit</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparison Analysis -->
+      <section class="comparison-analysis">
+        <h3 class="section-title">Comparison Analysis</h3>
+        <div class="comparison-grid">
+          <div class="comparison-card">
+            <h4>Production Area Comparison</h4>
+            <div class="comparison-list">
+              <div
+                class="comparison-item"
+                *ngFor="let size of farmSizeComparison"
+              >
+                <div class="comparison-header">
+                  <span class="comparison-category">{{ size.category }}</span>
+                  <span class="comparison-count"
+                    >{{ size.recordCount }} records</span
+                  >
+                </div>
+                <div class="comparison-metrics">
+                  <div class="metric-item">
+                    <span class="metric-label">Cost/Unit:</span>
+                    <span class="metric-value"
+                      >BZD
+                      {{ size.averageCostPerUnit | number : "1.2-2" }}</span
+                    >
+                  </div>
+                  <div class="metric-item">
+                    <span class="metric-label">Cost/Acre:</span>
+                    <span class="metric-value"
+                      >BZD
+                      {{ size.averageCostPerAcre | number : "1.0-0" }}</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="comparison-card">
+            <h4>Production System Comparison</h4>
+            <div class="comparison-list">
+              <div
+                class="comparison-item"
+                *ngFor="let system of productionSystemComparison"
+              >
+                <div class="comparison-header">
+                  <span class="comparison-category">{{ system.category }}</span>
+                  <span class="comparison-count"
+                    >{{ system.recordCount }} records</span
+                  >
+                </div>
+                <div class="comparison-metrics">
+                  <div class="metric-item">
+                    <span class="metric-label">Cost/Unit:</span>
+                    <span class="metric-value"
+                      >BZD
+                      {{ system.averageCostPerUnit | number : "1.2-2" }}</span
+                    >
+                  </div>
+                  <div class="metric-item">
+                    <span class="metric-label">Cost/Acre:</span>
+                    <span class="metric-value"
+                      >BZD
+                      {{ system.averageCostPerAcre | number : "1.0-0" }}</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Section -->
+      <section class="charts-section">
+        <div class="charts-header">
+          <h3 class="section-title">Visual Analytics</h3>
+          <p class="charts-description">
+            Comprehensive charts for cost analysis and trend identification
+          </p>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h4>Cost Trends Over Time</h4>
+                <p class="chart-description">
+                  Time series analysis of production costs
+                </p>
+              </div>
+              <button class="chart-fullscreen-btn" (click)="openFullscreen('timeSeries')" title="View in fullscreen">
+                <i class="fas fa-expand"></i>
+              </button>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="timeSeriesChartData"
+                [type]="timeSeriesType"
+                [options]="timeSeriesChartOptions"
+                [legend]="true"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+              <h4>Production Area Cost Comparison</h4>
+              <p class="chart-description">
+                Cost efficiency by production area category
+              </p>
+              </div>
+              <button class="chart-fullscreen-btn" (click)="openFullscreen('farmSize')" title="View in fullscreen">
+                <i class="fas fa-expand"></i>
+              </button>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="farmSizeChartData"
+                [type]="farmSizeType"
+                [options]="farmSizeChartOptions"
+                [legend]="true"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h4>Production System Costs</h4>
+                <p class="chart-description">
+                  Cost comparison across different farming methods
+                </p>
+              </div>
+              <button class="chart-fullscreen-btn" (click)="openFullscreen('productionSystem')" title="View in fullscreen">
+                <i class="fas fa-expand"></i>
+              </button>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="productionSystemChartData"
+                [type]="productionSystemType"
+                [options]="productionSystemChartOptions"
+                [legend]="true"
+              >
+              </canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h4>Records by Commodity</h4>
+                <p class="chart-description">
+                  Distribution of cost records by agricultural commodity
+                </p>
+              </div>
+              <button class="chart-fullscreen-btn" (click)="openFullscreen('commodity')" title="View in fullscreen">
+                <i class="fas fa-expand"></i>
+              </button>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="commodityChartData"
+                [type]="commodityType"
+                [options]="commodityChartOptions"
+                [legend]="true"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-row single">
+          <div class="chart-card full-width">
+            <div class="chart-header">
+              <div>
+                <h4>Regional Cost Distribution</h4>
+                <p class="chart-description">
+                  Cost of production records across Belize's districts
+                </p>
+              </div>
+              <button class="chart-fullscreen-btn" (click)="openFullscreen('district')" title="View in fullscreen">
+                <i class="fas fa-expand"></i>
+              </button>
+            </div>
+            <div class="chart-content">
+              <canvas
+                baseChart
+                [data]="districtChartData"
+                [type]="districtType"
+                [options]="districtChartOptions"
+                [legend]="true"
+              >
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Fullscreen Chart Modal -->
+  <div class="chart-fullscreen-overlay" *ngIf="fullscreenChart" (click)="closeFullscreen()">
+    <div class="chart-fullscreen-content" (click)="$event.stopPropagation()">
+      <div class="chart-fullscreen-header">
+        <h3>
+          <span *ngIf="fullscreenChart === 'timeSeries'">Cost Trends Over Time</span>
+          <span *ngIf="fullscreenChart === 'farmSize'">Production Area Cost Comparison</span>
+          <span *ngIf="fullscreenChart === 'productionSystem'">Production System Costs</span>
+          <span *ngIf="fullscreenChart === 'commodity'">Records by Commodity</span>
+          <span *ngIf="fullscreenChart === 'district'">Regional Cost Distribution</span>
+        </h3>
+        <button class="chart-fullscreen-close" (click)="closeFullscreen()" title="Close">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="chart-fullscreen-body">
+        <canvas
+          *ngIf="fullscreenChart === 'timeSeries'"
+          baseChart
+          [data]="timeSeriesChartData"
+          [type]="timeSeriesType"
+          [options]="timeSeriesChartOptions"
+          [legend]="true"
+        ></canvas>
+        <canvas
+          *ngIf="fullscreenChart === 'farmSize'"
+          baseChart
+          [data]="farmSizeChartData"
+          [type]="farmSizeType"
+          [options]="farmSizeChartOptions"
+          [legend]="true"
+        ></canvas>
+        <canvas
+          *ngIf="fullscreenChart === 'productionSystem'"
+          baseChart
+          [data]="productionSystemChartData"
+          [type]="productionSystemType"
+          [options]="productionSystemChartOptions"
+          [legend]="true"
+        ></canvas>
+        <canvas
+          *ngIf="fullscreenChart === 'commodity'"
+          baseChart
+          [data]="commodityChartData"
+          [type]="commodityType"
+          [options]="commodityChartOptions"
+          [legend]="true"
+        ></canvas>
+        <canvas
+          *ngIf="fullscreenChart === 'district'"
+          baseChart
+          [data]="districtChartData"
+          [type]="districtType"
+          [options]="districtChartOptions"
+          [legend]="true"
+        ></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Section -->
+  <section class="export-section">
+    <div class="export-content">
+      <h3>Export & Download Options</h3>
+      <p>
+        Generate reports in multiple formats for analysis, benchmarking, and
+        policy development
+      </p>
+
+      <div class="export-categories">
+        <div class="export-category">
+          <h4><i class="fas fa-file-csv"></i> CSV Data Exports</h4>
+          <p>Raw data for spreadsheet analysis and further processing</p>
+          <div class="export-buttons">
+            <button
+              class="btn btn-primary"
+              (click)="exportFilteredRecordsCsv()"
+            >
+              <i class="fas fa-list"></i>
+              Filtered Records
+            </button>
+            <button class="btn btn-primary" (click)="exportSummaryCsv()">
+              <i class="fas fa-chart-line"></i>
+              Summary Statistics
+            </button>
+            <button class="btn btn-primary" (click)="exportTimeSeriesCsv()">
+              <i class="fas fa-clock"></i>
+              Time Series Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

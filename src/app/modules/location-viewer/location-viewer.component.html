@@ -1,0 +1,239 @@
+<div class="location-viewer-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Agricultural Locations Map</h1>
+      <p class="page-subtitle">Interactive map with search, filtering, and detailed location information</p>
+    </div>
+    <div class="header-actions">
+    </div>
+  </div>
+
+  <!-- Statistics Overview -->
+  <section class="statistics-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon nursery">
+          <i class="fas fa-leaf"></i>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ nurseryCount }}</div>
+          <div class="stat-label">Nurseries</div>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon agroprocessor">
+          <i class="fas fa-industry"></i>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ agroprocessorCount }}</div>
+          <div class="stat-label">Agroprocessors</div>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon cop">
+          <i class="fas fa-calculator"></i>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ copCount }}</div>
+          <div class="stat-label">Production Sites</div>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon district">
+          <i class="fas fa-map"></i>
+        </div>
+        <div class="stat-content">
+          <div class="stat-number">{{ districtCount }}</div>
+          <div class="stat-label">Districts</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filter Controls -->
+  <section class="filter-section">
+    <div class="card">
+      <div class="filter-header">
+        <h3>Filter Locations</h3>
+      </div>
+      <div class="filter-content">
+        <div class="filter-row">
+          <div class="search-group">
+            <input 
+              type="text" 
+              class="form-control" 
+              placeholder="Search locations..."
+              [(ngModel)]="searchTerm"
+              (input)="updateDisplay()">
+          </div>
+          
+          <div class="district-group">
+            <select 
+              class="form-control"
+              [(ngModel)]="selectedDistrict"
+              (change)="updateDisplay()">
+              <option value="">All Districts</option>
+              <option *ngFor="let district of districts" [value]="district">{{ district }}</option>
+            </select>
+          </div>
+          
+          <div class="type-filters">
+            <label class="filter-checkbox">
+              <input type="checkbox" [(ngModel)]="showDistrictBoundaries" (change)="updateDisplay()">
+              <span class="checkmark district"></span>
+              District Boundaries
+            </label>
+            <label class="filter-checkbox">
+              <input type="checkbox" [(ngModel)]="showNurseries" (change)="updateDisplay()">
+              <span class="checkmark nursery"></span>
+              Nurseries
+            </label>
+            <label class="filter-checkbox">
+              <input type="checkbox" [(ngModel)]="showAgroprocessors" (change)="updateDisplay()">
+              <span class="checkmark agroprocessor"></span>
+              Agroprocessors
+            </label>
+            <label class="filter-checkbox">
+              <input type="checkbox" [(ngModel)]="showCostOfProduction" (change)="updateDisplay()">
+              <span class="checkmark cop"></span>
+              Production Sites
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Map -->
+  <section class="map-section">
+    <app-google-map
+      [locations]="displayedLocations"
+      [height]="'600px'"
+      [title]="'Agricultural Locations'"
+      [showHeader]="true"
+      [showLegend]="true"
+      [enableDrawing]="false"
+      [readonly]="true"
+      (locationSelected)="onLocationSelected($event)">
+    </app-google-map>
+  </section>
+
+  <!-- Location Details Panel -->
+  <section class="location-details" *ngIf="selectedLocation">
+    <div class="card">
+      <div class="details-header">
+        <h3>
+          <i [class]="getLocationTypeIcon(selectedLocation.type)" [style.color]="getLocationTypeColor(selectedLocation.type)"></i>
+          {{ selectedLocation.name }}
+        </h3>
+        <div class="details-actions">
+          <button class="btn btn-primary" (click)="viewLocationDetails(selectedLocation)">
+            <i class="fas fa-external-link-alt"></i>
+            View Full Details
+          </button>
+        </div>
+      </div>
+      
+      <div class="details-content">
+        <div class="location-info">
+          <div class="info-row">
+            <label>Type:</label>
+            <span class="type-badge" [style.background-color]="getLocationTypeColor(selectedLocation.type)">
+              {{ getLocationTypeName(selectedLocation.type) }}
+            </span>
+          </div>
+          <div class="info-row">
+            <label>District:</label>
+            <span>{{ selectedLocation.district }}</span>
+          </div>
+          <div class="info-row">
+            <label>Address:</label>
+            <span>{{ selectedLocation.address }}</span>
+          </div>
+          <div class="info-row">
+            <label>Coordinates:</label>
+            <span class="coordinates">{{ selectedLocation.latitude | number:'1.6-6' }}, {{ selectedLocation.longitude | number:'1.6-6' }}</span>
+          </div>
+          <div class="info-row" *ngIf="selectedLocation.area">
+            <label>Area:</label>
+            <span class="area-highlight">{{ selectedLocation.area | number:'1.2-2' }} acres</span>
+          </div>
+        </div>
+
+        <!-- Type-specific information -->
+        <div class="type-specific-info" *ngIf="selectedLocation.metadata">
+          <h4>Additional Information</h4>
+          
+          <!-- Nursery specific -->
+          <div *ngIf="selectedLocation.type === 'nursery'" class="nursery-details">
+            <div class="info-row">
+              <label>Owner/Operator:</label>
+              <span>{{ selectedLocation.metadata.ownerOperatorName }}</span>
+            </div>
+            <div class="info-row">
+              <label>Contact:</label>
+              <span>{{ selectedLocation.metadata.contactPerson }}</span>
+            </div>
+            <div class="info-row">
+              <label>Scale:</label>
+              <span>{{ selectedLocation.metadata.scale }}</span>
+            </div>
+            <div class="info-row">
+              <label>Plant Species:</label>
+              <span>{{ selectedLocation.metadata.producedPlants?.length || 0 }} varieties</span>
+            </div>
+          </div>
+          
+          <!-- Agroprocessor specific -->
+          <div *ngIf="selectedLocation.type === 'agroprocessor'" class="agroprocessor-details">
+            <div class="info-row">
+              <label>Contact Person:</label>
+              <span>{{ selectedLocation.metadata.contactPerson || 'Not specified' }}</span>
+            </div>
+            <div class="info-row">
+              <label>Business Size:</label>
+              <span>{{ selectedLocation.metadata.businessSize }}</span>
+            </div>
+            <div class="info-row">
+              <label>Status:</label>
+              <span class="status-badge" [class]="'status-' + selectedLocation.metadata.status">
+                {{ selectedLocation.metadata.status | titlecase }}
+              </span>
+            </div>
+            <div class="info-row">
+              <label>Products:</label>
+              <span>{{ selectedLocation.metadata.products?.length || 0 }} products</span>
+            </div>
+          </div>
+          
+          <!-- Cost of Production specific -->
+          <div *ngIf="selectedLocation.type === 'cost_of_production'" class="cop-details">
+            <div class="info-row">
+              <label>Commodity:</label>
+              <span>{{ selectedLocation.metadata.commodity?.name }}</span>
+            </div>
+            <div class="info-row">
+              <label>Season:</label>
+              <span>{{ selectedLocation.metadata.season }}</span>
+            </div>
+            <div class="info-row">
+              <label>Production System:</label>
+              <span>{{ selectedLocation.metadata.productionSystem }}</span>
+            </div>
+            <div class="info-row">
+              <label>Farm Size:</label>
+              <span>{{ selectedLocation.metadata.farmSize }} {{ selectedLocation.metadata.farmSizeUnit }}</span>
+            </div>
+            <div class="info-row">
+              <label>Cost per Unit:</label>
+              <span class="cost-highlight">BZD {{ selectedLocation.metadata.costPerUnit | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

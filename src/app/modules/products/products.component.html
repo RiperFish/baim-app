@@ -1,0 +1,361 @@
+<div class="dashboard-content-container">
+  <!-- Page header (identical structure/classes) -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Products</h1>
+      <p class="page-subtitle">Browse and manage registered products</p>
+    </div>
+    <div class="header-actions">
+      <!-- mirror Nursery header-actions cluster; keep only what you need -->
+      <a routerLink="/products/dashboard" class="btn btn">
+        <i class="fas fa-chart-bar"></i>
+        Dashboard
+      </a>
+      <a
+        *ngIf="hasRole('ROLE_CREATE_Product')"
+        routerLink="/products/create"
+        class="btn btn-success"
+      >
+        <i class="fas fa-plus"></i>
+        Register New
+      </a>
+    </div>
+  </div>
+
+  <!-- Products List -->
+  <div class="products-list">
+    <!-- Filter Controls -->
+    <div class="filter-card">
+      <div class="card-header">
+        <h3>
+          <div class="card-header-icon">
+            <i class="fas fa-filter"></i>
+          </div>
+          Search & Filter Options
+        </h3>
+        <button class="btn btn-sm" (click)="clearFilters(searchInput, statusFilter, categoryFilter)">
+          <i class="fas fa-undo"></i>
+          Clear Filters
+        </button>
+      </div>
+      <div class="search-filters">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label>Search</label>
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Search by name, code, or category..."
+              #searchInput
+              (input)="
+                filterProducts(
+                  searchInput.value,
+                  statusFilter.value,
+                  categoryFilter.value
+                )
+              "
+            />
+          </div>
+
+          <div class="filter-group">
+            <label>Status</label>
+            <select
+              class="form-control"
+              #statusFilter
+              (change)="
+                filterProducts(
+                  searchInput.value,
+                  statusFilter.value,
+                  categoryFilter.value
+                )
+              "
+            >
+              <option value="">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>Category</label>
+            <select
+              class="form-control"
+              #categoryFilter
+              (change)="
+                filterProducts(
+                  searchInput.value,
+                  statusFilter.value,
+                  categoryFilter.value
+                )
+              "
+            >
+              <option value="">All Categories</option>
+              <option *ngFor="let c of categoryOptions" [value]="c">
+                {{ c }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="table-container">
+      <div class="table-header">
+        <h3>
+          Registered Products
+          <span *ngIf="!isLoading"
+            >({{ totalCount }} total, showing
+            {{ filteredProducts.length }})</span
+          >
+          <span *ngIf="isLoading">Loading...</span>
+        </h3>
+        <div
+          class="pagination-controls-top"
+          *ngIf="!isLoading && totalPages > 1"
+        >
+          <select
+            class="form-control page-size-select"
+            [value]="pageSize"
+            (change)="changePageSize(+$any($event.target).value)"
+          >
+            <option [value]="10">10 per page</option>
+            <option [value]="20">20 per page</option>
+            <option [value]="50">50 per page</option>
+            <option [value]="100">100 per page</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive" *ngIf="!isLoading; else busy">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Code</th>
+              <th>HS Code</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th style="width: 130px">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngFor="let product of pagedProducts; trackBy: trackByUuid"
+              class="fade-in"
+            >
+              <td>
+                <div class="products-info">
+                  <strong>{{ product.name }}</strong>
+                </div>
+              </td>
+              <td>{{ product.code || "—" }}</td>
+              <td>{{ product.hsCode || "—" }}</td>
+              <td>
+                <span class="area-highlight">{{
+                  product.category || "—"
+                }}</span>
+              </td>
+              <!--              <td class="hide-mobile">{{ product.unitOfSale || "—" }}</td>-->
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-success]="
+                    (product.status || '').toLowerCase() === 'active'
+                  "
+                  [class.badge-warning]="
+                    (product.status || '').toLowerCase() === 'pending'
+                  "
+                  [class.badge-danger]="
+                    (product.status || '').toLowerCase() === 'inactive'
+                  "
+                >
+                  <div class="badge-dot"></div>
+                  {{ product.status | titlecase }}
+                </span>
+
+                <span
+                  style="display: none"
+                  class="chip"
+                  [ngClass]="{
+                    'status-active':
+                      (product.status ?? '').toUpperCase() === 'ACTIVE',
+                    'status-inactive':
+                      (product.status ?? '').toUpperCase() === 'INACTIVE'
+                  }"
+                >
+                  {{ product.status || "—" | titlecase }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <!-- View -->
+                  <a
+                    *ngIf="hasRole('ROLE_VIEW_Product')"
+                    [routerLink]="['/products/view', product.uuid]"
+                    class="btn btn-sm"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </a>
+
+                  <!-- Edit -->
+                  <a
+                    *ngIf="hasRole('ROLE_EDIT_Product')"
+                    [routerLink]="['/products/edit', product.uuid]"
+                    class="btn btn-sm btn-secondary"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </a>
+
+                  <!-- Delete -->
+                  <button
+                    *ngIf="hasRole('ROLE_DELETE_Product')"
+                    class="btn btn-sm btn-danger"
+                    (click)="deleteProduct(product.uuid)"
+                  >
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredProducts.length === 0">
+              <td colspan="6" class="no-data">
+                No products found matching your criteria.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #busy>
+        <div style="padding: 20px">
+          <span class="spinner"></span> Loading products…
+        </div>
+      </ng-template>
+
+      <!-- Mobile Card Layout -->
+      <div class="mobile-cards" *ngIf="!isLoading">
+        <div
+          class="mobile-card"
+          *ngFor="let product of pagedProducts; trackBy: trackByUuid"
+        >
+          <div class="mobile-card-header">
+            <div>
+              <div>
+                <strong>{{ product.name }}</strong>
+              </div>
+            </div>
+            <div class="mobile-card-tags">
+              <span
+                class="badge"
+                [class.badge-success]="
+                  (product.status || '').toLowerCase() === 'active'
+                "
+                [class.badge-warning]="
+                  (product.status || '').toLowerCase() === 'pending'
+                "
+                [class.badge-danger]="
+                  (product.status || '').toLowerCase() === 'inactive'
+                "
+              >
+                <div class="badge-dot"></div>
+                {{ product.status | titlecase }}
+              </span>
+            </div>
+          </div>
+
+          <div class="mobile-card-content">
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Code</span>
+              <span class="mobile-card-value">{{ product.code || "—" }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">HS Code</span>
+              <span class="mobile-card-value">{{ product.hsCode || "—" }}</span>
+            </div>
+            <div class="mobile-card-field">
+              <span class="mobile-card-label">Category</span>
+              <span class="mobile-card-value">{{
+                product.category || "—"
+              }}</span>
+            </div>
+          </div>
+
+          <div class="mobile-card-actions">
+            <!-- View -->
+            <a
+              *ngIf="hasRole('ROLE_VIEW_Product')"
+              [routerLink]="['/products/view', product.uuid]"
+              class="btn btn-sm"
+            >
+              <i class="fas fa-eye"></i>
+            </a>
+
+            <!-- Edit -->
+            <a
+              *ngIf="hasRole('ROLE_EDIT_Product')"
+              [routerLink]="['/products/edit', product.uuid]"
+              class="btn btn-sm btn-secondary"
+            >
+              <i class="fas fa-edit"></i>
+            </a>
+
+            <!-- Delete -->
+            <button
+              *ngIf="hasRole('ROLE_DELETE_Product')"
+              class="btn btn-sm btn-danger"
+              (click)="deleteProduct(product.uuid)"
+            >
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="no-data" *ngIf="filteredProducts.length === 0">
+          No products found matching your criteria.
+        </div>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container" *ngIf="!isLoading && totalPages > 1">
+        <div class="pagination-info">
+          Showing {{ currentPage * pageSize + 1 }} to
+          {{ Math.min((currentPage + 1) * pageSize, totalCount) }} of
+          {{ totalCount }} products
+        </div>
+        <div class="pagination-controls">
+          <button
+            class="btn btn-sm"
+            [disabled]="currentPage === 0"
+            (click)="previousPage()"
+            title="Previous page"
+          >
+            <i class="fas fa-chevron-left"></i> Previous
+          </button>
+
+          <div class="page-numbers">
+            <button
+              *ngFor="let page of getPageNumbers()"
+              class="btn btn-sm"
+              [class.btn-primary]="page === currentPage"
+              [class.disabled]="page === -1"
+              (click)="page >= 0 && goToPage(page)"
+              [disabled]="page === -1"
+            >
+              {{ page === -1 ? "..." : page + 1 }}
+            </button>
+          </div>
+
+          <button
+            class="btn btn-sm"
+            [disabled]="currentPage >= totalPages - 1"
+            (click)="nextPage()"
+            title="Next page"
+          >
+            Next <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

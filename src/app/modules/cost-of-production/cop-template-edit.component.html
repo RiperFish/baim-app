@@ -1,0 +1,345 @@
+<div class="dashboard-content-container">
+  <!-- Template Indicator Banner -->
+  <div class="template-indicator-banner">
+    <div class="template-banner-content">
+      <i class="fas fa-layer-group"></i>
+      <span><strong>Template Mode:</strong> You are creating/editing a COP Template. This is a reusable blueprint, not an actual Cost of Production record.</span>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ isEdit ? "Edit Template" : "Create Template" }}</h1>
+      <p class="page-subtitle" style="margin-top: 8px; color: #666;">
+        <i class="fas fa-info-circle"></i> Templates are reusable blueprints for creating actual COP records
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <a class="btn btn-secondary" routerLink="/cost-of-production/templates">
+        <i class="fas fa-arrow-left"></i> Back to Templates
+      </a>
+      <button
+        class="btn btn-primary"
+        (click)="save()"
+        [disabled]="isSaving"
+      >
+        <span *ngIf="isSaving" class="spinner"></span>
+        <i *ngIf="!isSaving" class="fas fa-save"></i>
+        {{ isEdit ? "Save Changes" : "Create Template" }}
+      </button>
+    </div>
+  </div>
+
+  <!-- <div class="form-header">
+      <h3> </h3>
+      <p class="form-subtitle">
+        Define the base attributes that categorize and describe this template.
+      </p>
+    </div> -->
+
+  <form [formGroup]="form">
+    <div class="form-section">
+      <div class="form-section-header">
+        <div class="form-header-icon">
+          <i class="fas fa-layer-group"></i>
+        </div>
+        <div>
+          <h3>Template Information</h3>
+          <p class="form-subtitle">
+            Define the base attributes that categorize and describe this
+            template.
+          </p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label"
+            >Template Name
+            <span
+              class="help-icon"
+              title="A human-friendly name (e.g., Tomato – 1 acre conventional)"
+              >?</span
+            ></label
+          >
+          <input
+            class="form-control"
+            formControlName="name"
+            [ngClass]="{ 'error': isFieldInvalid('name') }"
+            [style.border]="isFieldInvalid('name') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('name') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('name') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('name') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+            placeholder="e.g., Tomato – 1 acre (Conventional)"
+          />
+          <div class="error-message" *ngIf="isFieldInvalid('name')">
+            Name is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label
+            >Commodity
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Commodity this template applies to"
+            ></i>
+          </label>
+          <div class="commodity-search-container" style="position: relative;">
+            <input
+              type="text"
+              class="form-control"
+              [ngClass]="{ 'error': isFieldInvalid('commodityUuid') }"
+              [style.border]="isFieldInvalid('commodityUuid') ? '2px solid #dc3545' : null"
+              [style.border-color]="isFieldInvalid('commodityUuid') ? '#dc3545' : null"
+              [style.background-color]="isFieldInvalid('commodityUuid') ? '#fff5f5' : null"
+              [style.box-shadow]="isFieldInvalid('commodityUuid') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+              [value]="commoditySearchTerm || getCommodityDisplayValue()"
+              (input)="onCommoditySearchChange($any($event.target).value)"
+              (focus)="onCommodityInputFocus($event)"
+              (blur)="onCommodityInputBlur()"
+              placeholder="Search and select a commodity..."
+              autocomplete="off"
+            />
+            <input
+              type="hidden"
+              formControlName="commodityUuid"
+            />
+            <div
+              class="commodity-dropdown"
+              [class.commodity-dropdown-up]="getCommodityDropdownDirection() === 'up'"
+              *ngIf="showCommodityDropdown && filteredCommodityOptions.length > 0"
+              [style.position]="'fixed'"
+              [style.top.px]="getCommodityDropdownTop()"
+              [style.left.px]="getCommodityDropdownLeft()"
+              [style.width.px]="getCommodityDropdownWidth()"
+              [style.max-height.px]="getCommodityDropdownMaxHeight()"
+            >
+              <div
+                *ngFor="let c of filteredCommodityOptions"
+                class="commodity-dropdown-item"
+                (mousedown)="selectCommodity(c)"
+                [class.selected]="form.get('commodityUuid')?.value === c.uuid"
+              >
+                <div class="commodity-item-name">{{ c.name }}</div>
+                <div class="commodity-item-hierarchy" *ngIf="c.hierarchy">
+                  {{ c.hierarchy }}
+                </div>
+              </div>
+            </div>
+            <div
+              class="commodity-dropdown-empty"
+              [class.commodity-dropdown-up]="getCommodityDropdownDirection() === 'up'"
+              *ngIf="showCommodityDropdown && filteredCommodityOptions.length === 0 && commoditySearchTerm"
+              [style.position]="'fixed'"
+              [style.top.px]="getCommodityDropdownTop()"
+              [style.left.px]="getCommodityDropdownLeft()"
+              [style.width.px]="getCommodityDropdownWidth()"
+            >
+              No commodities found matching "{{ commoditySearchTerm }}"
+            </div>
+          </div>
+          <small class="form-help">
+            Select the commodity this template applies to. The hierarchy will be displayed when available.
+          </small>
+          <div class="error-message" *ngIf="isFieldInvalid('commodityUuid')">
+            Commodity is required.
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label"
+            >COP Type
+            <span class="help-icon" title="Crop, Livestock, etc."
+              >?</span
+            ></label
+          >
+          <select
+            class="form-control"
+            formControlName="copType"
+            [ngClass]="{ 'error': isFieldInvalid('copType') }"
+            [style.border]="isFieldInvalid('copType') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('copType') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('copType') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('copType') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select type</option>
+            <option *ngFor="let t of copTypes" [value]="t">{{ t }}</option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('copType')">
+            Type is required.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"
+            >Production System
+            <span class="help-icon" title="Conventional or Organic, etc."
+              >?</span
+            ></label
+          >
+          <select
+            class="form-control"
+            formControlName="productionSystem"
+            [ngClass]="{ 'error': isFieldInvalid('productionSystem') }"
+            [style.border]="isFieldInvalid('productionSystem') ? '2px solid #dc3545' : null"
+            [style.border-color]="isFieldInvalid('productionSystem') ? '#dc3545' : null"
+            [style.background-color]="isFieldInvalid('productionSystem') ? '#fff5f5' : null"
+            [style.box-shadow]="isFieldInvalid('productionSystem') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option value="">Select system</option>
+            <option *ngFor="let s of productionSystems" [value]="s">
+              {{ s }}
+            </option>
+          </select>
+          <div class="error-message" *ngIf="isFieldInvalid('productionSystem')">
+            System is required.
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Season</label>
+          <select class="form-control" formControlName="season">
+            <option value="">—</option>
+            <option *ngFor="let s of seasons" [value]="s">{{ s }}</option>
+          </select>
+          <small class="form-help">Optional.</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" formControlName="status">
+            <option value="DRAFT">Draft</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+          <small class="form-help"
+            >Draft templates won’t be suggested broadly.</small
+          >
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Production Area Category</label>
+          <select class="form-control" formControlName="farmSizeCategory">
+            <option value="">—</option>
+            <option *ngFor="let s of farmSizeCategories" [value]="s">
+              {{ s }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Production Area Unit</label>
+          <select class="form-control" formControlName="farmSizeUnit" [disabled]="true">
+            <option value="ACRES">ACRES</option>
+          </select>
+          <small class="form-text text-muted">
+            Locked to Acres
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Template Defaults Section -->
+    <div class="form-section" style="margin-top: 20px">
+      <div class="form-section-header">
+        <div class="form-header-icon">
+          <i class="fas fa-chart-bar"></i>
+        </div>
+        <div>
+          <h3>Template Defaults</h3>
+          <p class="form-subtitle">
+            Set default values that will be pre-filled when creating a COP from this template.
+          </p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Production Unit</label>
+          <select class="form-control" formControlName="productionUnitUuid">
+            <option value="">Select unit</option>
+            <option *ngFor="let u of units" [value]="u.uuid">
+              {{ u.name }}
+            </option>
+          </select>
+          <small class="form-help">Default unit for production (optional)</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Default Total Production</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="defaultTotalProduction"
+            step="0.01"
+            min="0"
+            placeholder="e.g., 1000"
+          />
+          <small class="form-help">Default total production quantity (optional)</small>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="grid-column: 1 / -1">
+          <label class="form-label">Default Production Area</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="defaultFarmSize"
+            step="0.01"
+            min="0"
+            placeholder="e.g., 1.0"
+          />
+          <small class="form-help">Default production area in acres (optional)</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes Section -->
+    <div class="form-section" style="margin-top: 20px">
+      <div class="form-section-header">
+        <div class="form-header-icon">
+          <i class="fas fa-comment"></i>
+        </div>
+        <div>
+          <h3>Notes</h3>
+          <p class="form-subtitle">
+            Additional information about this template.
+          </p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="grid-column: 1 / -1">
+          <label class="form-label">Notes</label>
+          <textarea
+            class="form-control"
+            rows="3"
+            formControlName="notes"
+            placeholder="Template description, assumptions, etc."
+          ></textarea>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="form-actions text-center" style="margin-top: 30px">
+    <button
+            class="btn btn-primary"
+            (click)="save()"
+            [disabled]="isSaving"
+    >
+      <span *ngIf="isSaving" class="spinner"></span>
+      <i *ngIf="!isSaving" class="fas fa-save"></i>
+      {{ isEdit ? "Save Changes" : "Create Template" }}
+    </button>
+  </div>
+</div>

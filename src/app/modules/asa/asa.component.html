@@ -1,0 +1,291 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Agri Inputs Registry</h1>
+      <p class="page-subtitle">
+        Master registry of Agri Inputs, Services & Activities
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/asa/reports" class="btn">
+        <i class="fas fa-chart-bar"></i>
+        Reports & Analytics
+      </a>
+      <a routerLink="/asa/help" class="btn">
+        <i class="fas fa-question-circle"></i>
+        Help
+      </a>
+      <a routerLink="/asa/create" class="btn active">
+        <i class="fas fa-plus"></i>
+        Register New Agri Input
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Controls -->
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+    </div>
+    <div class="search-filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Name</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by name..."
+            #searchInput
+            (input)="onSearchInput(searchInput.value)"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Commodity</label>
+          <select
+            class="form-control"
+            #commodityFilter
+            (change)="
+              filterAsas(
+                searchInput.value,
+                commodityFilter.value,
+                parentFilter.value
+              )
+            "
+          >
+            <option value="">All Commodities</option>
+            <option *ngFor="let commodity of commodityOptions" [value]="commodity.uuid">
+              {{ commodity.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Parent Agri Input</label>
+          <select
+            class="form-control"
+            #parentFilter
+            (change)="
+              filterAsas(
+                searchInput.value,
+                commodityFilter.value,
+                parentFilter.value
+              )
+            "
+          >
+            <option value="">All Parent Agri Inputs</option>
+            <option *ngFor="let parent of parentOptions" [value]="parent.uuid">
+              {{ parent.hierarchy || parent.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>&nbsp;</label>
+          <button
+            class="btn btn-secondary"
+            (click)="clearFilters()"
+            style="width: 100%"
+          >
+            <i class="fas fa-times"></i> Clear Filters
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Desktop Table -->
+  <div class="table-container">
+    <div class="table-header">
+      <h3>
+        Registered Agri Inputs 
+        <span *ngIf="!isLoading">({{ totalCount }} total, showing {{ filteredItems.length }})</span>
+        <span *ngIf="isLoading">Loading...</span>
+      </h3>
+      <div class="pagination-controls-top" *ngIf="!isLoading && totalPages > 1">
+        <select class="form-control page-size-select" [value]="pageSize" (change)="changePageSize(+$any($event.target).value)">
+          <option [value]="10">10 per page</option>
+          <option [value]="20">20 per page</option>
+          <option [value]="50">50 per page</option>
+          <option [value]="100">100 per page</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive" *ngIf="!isLoading; else busy">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th class="hide-mobile">Hierarchy</th>
+            <th class="hide-mobile">Commodity</th>
+            <th class="hide-mobile">Parent</th>
+            <th class="hide-mobile">Created</th>
+            <th style="width: 130px">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr
+            *ngFor="let i of filteredItems; trackBy: trackByUuid"
+            class="fade-in"
+          >
+            <td>
+              {{ i?.name }}
+            </td>
+            <td class="hide-mobile">{{ i?.hierarchy }}</td>
+            <td class="hide-mobile">{{ i?.commodity?.name || "—" }}</td>
+            <td class="hide-mobile">{{ i?.parent?.name || "—" }}</td>
+            <td class="hide-mobile">
+              {{ $any(i).createdDate | date : "shortDate" }}
+            </td>
+            <td>
+              <div class="action-buttons">
+                <a 
+                  class="btn btn-sm" 
+                  [routerLink]="['/asa/view', i.uuid]"
+                  (click)="!i.uuid && $event.preventDefault()"
+                  [class.disabled]="!i.uuid"
+                  [title]="!i.uuid ? 'UUID missing' : 'View details'"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+                <a
+                  class="btn btn-sm btn-secondary"
+                  [routerLink]="['/asa/edit', i.uuid]"
+                  (click)="!i.uuid && $event.preventDefault()"
+                  [class.disabled]="!i.uuid"
+                  [title]="!i.uuid ? 'UUID missing' : 'Edit'"
+                >
+                  <i class="fas fa-edit"></i>
+                </a>
+                <button
+                  class="btn btn-sm btn-danger"
+                  (click)="deleteAsa(i)"
+                  [disabled]="!i.uuid"
+                  [title]="!i.uuid ? 'UUID missing' : 'Delete'"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredItems.length === 0">
+            <td colspan="6" class="no-data">
+              No Agri Inputs found matching your criteria.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #busy>
+      <div style="padding: 20px">
+        <span class="spinner"></span> Loading Agri Inputs…
+      </div>
+    </ng-template>
+
+    <!-- Mobile Cards -->
+    <div class="mobile-cards" *ngIf="!isLoading">
+      <div
+        class="mobile-card"
+        *ngFor="let i of filteredItems; trackBy: trackByUuid"
+      >
+        <div class="mobile-card-header">
+          <div>
+            <h4 class="mobile-card-title">{{ i?.name }}</h4>
+            <p class="mobile-card-subtitle" *ngIf="i?.hierarchy">{{ i?.hierarchy }}</p>
+          </div>
+        </div>
+
+        <div class="mobile-card-content">
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Commodity</span>
+            <span class="mobile-card-value">{{ i?.commodity?.name || "—" }}</span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Parent</span>
+            <span class="mobile-card-value">{{ i?.parent?.name || "—" }}</span>
+          </div>
+          <div class="mobile-card-field">
+            <span class="mobile-card-label">Created</span>
+            <span class="mobile-card-value">{{ $any(i).createdDate | date : "shortDate" }}</span>
+          </div>
+        </div>
+
+        <div class="mobile-card-actions">
+          <button
+            class="btn btn-sm"
+            [routerLink]="['/asa/view', i.uuid]"
+            [disabled]="!i.uuid"
+            [title]="!i.uuid ? 'UUID missing' : 'View details'"
+          >
+            <i class="fas fa-eye"></i>
+          </button>
+          <button
+            class="btn btn-sm btn-secondary"
+            [routerLink]="['/asa/edit', i.uuid]"
+            [disabled]="!i.uuid"
+            [title]="!i.uuid ? 'UUID missing' : 'Edit'"
+          >
+            <i class="fas fa-edit"></i>
+          </button>
+          <button
+            class="btn btn-sm btn-danger"
+            (click)="deleteAsa(i)"
+            [disabled]="!i.uuid"
+            [title]="!i.uuid ? 'UUID missing' : 'Delete'"
+          >
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+      <div class="no-data" *ngIf="filteredItems.length === 0">
+        No ASAs found matching your criteria.
+      </div>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-container" *ngIf="!isLoading && totalPages > 1">
+      <div class="pagination-info">
+        Showing {{ (currentPage * pageSize) + 1 }} to {{ Math.min((currentPage + 1) * pageSize, totalCount) }} of {{ totalCount }} Agri Inputs
+      </div>
+      <div class="pagination-controls">
+        <button 
+          class="btn btn-sm" 
+          [disabled]="currentPage === 0"
+          (click)="previousPage()"
+          title="Previous page"
+        >
+          <i class="fas fa-chevron-left"></i> Previous
+        </button>
+        
+        <div class="page-numbers">
+          <button
+            *ngFor="let page of getPageNumbers()"
+            class="btn btn-sm"
+            [class.btn-primary]="page === currentPage"
+            [class.disabled]="page === -1"
+            (click)="page >= 0 && goToPage(page)"
+            [disabled]="page === -1"
+          >
+            {{ page === -1 ? '...' : page + 1 }}
+          </button>
+        </div>
+        
+        <button 
+          class="btn btn-sm" 
+          [disabled]="currentPage >= totalPages - 1"
+          (click)="nextPage()"
+          title="Next page"
+        >
+          Next <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

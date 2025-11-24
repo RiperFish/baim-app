@@ -1,0 +1,241 @@
+<div class="dashboard-content-container">
+  <div class="page-header">
+    <div class="page-title">
+      <h1>Agri Inputs Reports & Analytics</h1>
+      <p class="page-subtitle">
+        Comprehensive analysis of Agri Inputs, Services & Activities
+      </p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <a routerLink="/asa/dashboard" class="btn btn-secondary">
+      <i class="fas fa-arrow-left"></i>
+      Back to Dashboard
+    </a>
+  </div>
+  <!-- Filters -->
+  <div class="filter-card">
+    <div class="card-header">
+      <h3>
+        <div class="card-header-icon">
+          <i class="fas fa-filter"></i>
+        </div>
+        Search & Filter Options
+      </h3>
+      <button class="btn btn-sm" (click)="clearFilters()">
+        <i class="fas fa-undo"></i>
+        Clear Filters
+      </button>
+    </div>
+
+    <div class="filter-content">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Search</label>
+          <input
+            class="form-control"
+            type="text"
+            placeholder="Name, hierarchy, description…"
+            [(ngModel)]="searchTerm"
+            (input)="applyFilters()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>Commodity</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedCommodity"
+            (change)="applyFilters()"
+          >
+            <option value="">All</option>
+            <option *ngFor="let c of commodityOptions" [value]="c.uuid">
+              {{ c.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Parent</label>
+          <select
+            class="form-control"
+            [(ngModel)]="selectedParent"
+            (change)="applyFilters()"
+          >
+            <option value="">All</option>
+            <option *ngFor="let p of parentOptions" [value]="p.uuid">
+              {{ p.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Updated within</label>
+          <select
+            class="form-control"
+            [(ngModel)]="updatedWithinDays"
+            (change)="applyFilters()"
+          >
+            <option [ngValue]="0">Any time</option>
+            <option [ngValue]="30">Last 30 days</option>
+            <option [ngValue]="90">Last 90 days</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-toggles">
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showTopLevelOnly"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Top-level only
+        </label>
+        <label class="filter-checkbox">
+          <input
+            type="checkbox"
+            [(ngModel)]="showWithCommodityOnly"
+            (change)="applyFilters()"
+          />
+          <span class="checkmark"></span>
+          Must have a commodity
+        </label>
+      </div>
+    </div>
+  </div>
+  <!-- Main Reports Content -->
+  <section class="filter-section">
+    <div id="reports-content">
+      <!-- Summary -->
+      <section class="summary-stats">
+        <h3 class="section-title">Summary Statistics</h3>
+        <div class="stats-grid">
+          <div class="stats-card" style="background: #bff0db90">
+            <div class="stat-card-title">
+              <div class="stat-icon species">
+                <i class="fas fa-boxes"></i>
+              </div>
+              <div class="stat-label">Total Agri Inputs</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ totalAsa() }}</div>
+              <div class="stat-detail">After filters</div>
+            </div>
+          </div>
+          <div class="stats-card" style="background: #fae0c190">
+            <div class="stat-card-title">
+              <div class="stat-icon varieties">
+                <i class="fas fa-sitemap"></i>
+              </div>
+              <div class="stat-label">Top-level Agri Inputs</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ topLevelAsa() }}</div>
+              <div class="stat-detail">No parent</div>
+            </div>
+          </div>
+          <div class="stats-card" style="background: #f3c5c590">
+            <div class="stat-card-title">
+              <div class="stat-icon priority">
+                <i class="fas fa-tags"></i>
+              </div>
+              <div class="stat-label">With Commodity</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ withCommodity() }}</div>
+              <div class="stat-detail">
+                {{
+                  totalAsa()
+                    ? ((withCommodity() / totalAsa()) * 100 | number : "1.0-0")
+                    : 0
+                }}%
+              </div>
+            </div>
+          </div>
+          <div class="stats-card" style="background: #d5d2fe90">
+            <div class="stat-card-title">
+              <div class="stat-icon families"><i class="fas fa-clock"></i></div>
+              <div class="stat-label">Updated in Window</div>
+            </div>
+            <div class="stat-content">
+              <div class="stat-number">{{ recentlyEdited() }}</div>
+              <div class="stat-detail">{{ updatedWithinDays }}-day window</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Commodity breakdown -->
+      <section class="category-analysis">
+        <h3 class="section-title">Commodity Specific Agri Inputs Breakdown</h3>
+        <div class="category-grid">
+          <div class="category-card" *ngFor="let c of commodityBreakdown()">
+            <div class="category-header">
+              <div class="category-icon">
+                <i [class]="getCommodityIcon(c.name)"></i>
+              </div>
+              <div class="category-info">
+                <h4>{{ c.name }}</h4>
+                <p>Share of filtered Agri Inputs</p>
+              </div>
+            </div>
+            <div class="category-details">
+              <div class="detail-item">
+                <span class="detail-label">Count</span>
+                <span class="detail-value">{{ c.count }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Share</span>
+                <span class="detail-value">{{ c.percentage }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Parent distribution -->
+      <section class="propagation-analysis">
+        <h3 class="section-title">Parent Distribution</h3>
+        <div class="propagation-grid">
+          <div class="propagation-card" *ngFor="let p of parentDistribution()">
+            <div class="propagation-header">
+              <div class="propagation-icon">
+                <i class="fas fa-network-wired"></i>
+              </div>
+              <div>
+                <h4>{{ p.parent }}</h4>
+                <small>Number of children</small>
+                <div class="detail-item">
+                  <span class="detail-label">Count</span>
+                  <span class="detail-value">{{ p.count }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hierarchy depth -->
+      <section class="propagation-analysis">
+        <h3 class="section-title">Hierarchy Depth</h3>
+        <div class="propagation-grid">
+          <div class="propagation-card" *ngFor="let d of hierarchyDepth()">
+            <div class="propagation-header">
+              <div class="propagation-icon"><i class="fas fa-stream"></i></div>
+              <div>
+                <h4>Depth {{ d.depth }}</h4>
+                <small>Levels in “A > B > C”</small>
+              </div>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Count</span>
+              <span class="detail-value">{{ d.count }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,294 @@
+<div class="dashboard-content-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ isEditMode ? "Edit" : "Register New" }} Product</h1>
+      <p class="form-subtitle">
+        {{
+        isEditMode
+                ? "Update product information"
+                : "Add a new product to the registry"
+        }}
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <!-- Back buttons -->
+      <button
+              type="button"
+              class="btn btn-secondary"
+              *ngIf="isEditMode"
+              (click)="goBackToView()"
+      >
+        <i class="fas fa-arrow-left"></i> Back to View
+      </button>
+
+      <button
+              type="button"
+              class="btn"
+              *ngIf="!isEditMode"
+              (click)="goBack()"
+      >
+        <i class="fas fa-arrow-left"></i> Back to List
+      </button>
+    </div>
+  </div>
+
+  <!-- Product Form -->
+  <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
+    <!-- Basic Information -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-box"></i>
+          </div>
+          Basic Information
+        </h3>
+      </div>
+
+      <div class="form-row">
+        <!-- Product Name -->
+        <div class="form-group">
+          <label class="form-label">
+            Product Name *
+            <i
+                    class="fas fa-question-circle help-icon"
+                    title="Official or trade name of the product"
+            ></i>
+          </label>
+          <input
+                  type="text"
+                  class="form-control"
+                  formControlName="name"
+                  placeholder="e.g., Roma Tomato"
+                  [ngClass]="{ 'error': isFieldInvalid('name') }"
+                  [style.border]="isFieldInvalid('name') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isFieldInvalid('name') ? '#dc3545' : null"
+                  [style.background-color]="isFieldInvalid('name') ? '#fff5f5' : null"
+                  [style.box-shadow]="isFieldInvalid('name') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          />
+          <div
+                  class="error-message"
+                  *ngIf="isFieldInvalid('name')"
+          >
+            Product name is required (min 2 characters)
+          </div>
+        </div>
+
+        <!-- Product Code -->
+        <div class="form-group">
+          <label class="form-label">
+            Product Code
+            <i
+                    class="fas fa-question-circle help-icon"
+                    title="Internal product code (optional reference ID or SKU)"
+            ></i>
+          </label>
+          <input
+                  type="text"
+                  class="form-control"
+                  formControlName="productCode"
+                  placeholder="Optional internal code"
+          />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <!-- HS Code -->
+        <div class="form-group">
+          <label class="form-label">
+            HS Code
+            <i
+                    class="fas fa-question-circle help-icon"
+                    title="Harmonized System (HS) tariff code for this product"
+            ></i>
+          </label>
+          <input
+                  type="text"
+                  class="form-control"
+                  formControlName="hsCode"
+                  placeholder="e.g., 0702.00.10 (Tomatoes)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Classification Section -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-tags"></i>
+          </div>
+          Classification
+        </h3>
+      </div>
+
+      <div class="form-row">
+        <!-- Category -->
+        <div class="form-group">
+          <label class="form-label">
+            Category *
+            <i
+                    class="fas fa-question-circle help-icon"
+                    title="Product category (e.g., Processed Grains, Oils & Fats, Beverages)"
+            ></i>
+          </label>
+          <select
+                  class="form-control"
+                  formControlName="category"
+                  [ngClass]="{ 'error': isFieldInvalid('category') }"
+                  [style.border]="isFieldInvalid('category') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isFieldInvalid('category') ? '#dc3545' : null"
+                  [style.background-color]="isFieldInvalid('category') ? '#fff5f5' : null"
+                  [style.box-shadow]="isFieldInvalid('category') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option [ngValue]="null" disabled>Select category</option>
+            <option *ngFor="let c of categoryOptions" [value]="c.key">
+              {{ c.label }}
+            </option>
+          </select>
+          <div
+                  class="error-message"
+                  *ngIf="isFieldInvalid('category')"
+          >
+            Category is required
+          </div>
+        </div>
+
+        <!-- Type -->
+        <div class="form-group">
+          <label class="form-label">
+            Type *
+            <i
+                    class="fas fa-question-circle help-icon"
+                    title="Product type (e.g., Flour, Oil, Sauce, Juice, Spice)"
+            ></i>
+          </label>
+          <select
+                  class="form-control"
+                  formControlName="productType"
+                  [ngClass]="{ 'error': isFieldInvalid('productType') }"
+                  [style.border]="isFieldInvalid('productType') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isFieldInvalid('productType') ? '#dc3545' : null"
+                  [style.background-color]="isFieldInvalid('productType') ? '#fff5f5' : null"
+                  [style.box-shadow]="isFieldInvalid('productType') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option [ngValue]="null" disabled>Select type</option>
+            <option *ngFor="let t of typeOptions" [value]="t.key">
+              {{ t.label }}
+            </option>
+          </select>
+          <div
+                  class="error-message"
+                  *ngIf="isFieldInvalid('productType')"
+          >
+            Type is required
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div class="form-group">
+          <label class="form-label">
+            Status *
+            <i
+                    class="fas fa-question-circle help-icon"
+                    title="Current status of this product (Active, Inactive, or Pending)"
+            ></i>
+          </label>
+          <select
+                  class="form-control"
+                  formControlName="status"
+                  [ngClass]="{ 'error': isFieldInvalid('status') }"
+                  [style.border]="isFieldInvalid('status') ? '2px solid #dc3545' : null"
+                  [style.border-color]="isFieldInvalid('status') ? '#dc3545' : null"
+                  [style.background-color]="isFieldInvalid('status') ? '#fff5f5' : null"
+                  [style.box-shadow]="isFieldInvalid('status') ? '0 0 0 0.25rem rgba(220, 53, 69, 0.3)' : null"
+          >
+            <option [ngValue]="null" disabled>Select status</option>
+            <option *ngFor="let s of statusOptions" [value]="s.key">
+              {{ s.label | titlecase }}
+            </option>
+          </select>
+          <div
+                  class="error-message"
+                  *ngIf="isFieldInvalid('status')"
+          >
+            Status is required
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes Section -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <h3>
+          <div class="form-header-icon">
+            <i class="fa fa-sticky-note"></i>
+          </div>
+          Notes
+        </h3>
+      </div>
+      <div class="form-row single" style="display: block;">
+        <div class="form-group">
+          <label class="form-label">
+            Description
+            <i
+                    class="fas fa-question-circle help-icon"
+                    title="Additional information or remarks about this product"
+            ></i>
+          </label>
+          <textarea
+                  class="form-control"
+                  rows="5"
+                  formControlName="description"
+                  placeholder="Short description…"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <!-- Back to View -->
+      <button
+              type="button"
+              class="btn btn-secondary"
+              *ngIf="isEditMode"
+              (click)="goBackToView()"
+      >
+        <i class="fas fa-arrow-left"></i> Back to View
+      </button>
+
+      <!-- Back to List -->
+      <button
+              type="button"
+              class="btn btn-secondary"
+              *ngIf="!isEditMode"
+              (click)="goBack()"
+      >
+        <i class="fas fa-arrow-left"></i> Back to List
+      </button>
+
+      <!-- Submit -->
+      <button
+              type="submit"
+              class="btn btn-success"
+              [disabled]="isSubmitting || !canSaveProduct()"
+      >
+        <span *ngIf="isSubmitting" class="spinner"></span>
+        <i *ngIf="!isSubmitting" class="fas fa-save"></i>
+        {{
+        isSubmitting
+                ? "Saving..."
+                : isEditMode
+                        ? "Update"
+                        : "Create"
+        }}
+        Product
+      </button>
+    </div>
+  </form>
+</div>

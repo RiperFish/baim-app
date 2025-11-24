@@ -1,0 +1,1931 @@
+<div
+  class="dashboard-content-container"
+  *ngIf="!isLoading && nursery; else loadingTpl"
+>
+  <div class="page-header">
+    <div class="page-title">
+      <h1>{{ nursery.nameOfNursery }}</h1>
+      <p class="page-subtitle">Nursery Details</p>
+    </div>
+    <div class="header-actions">
+      <a
+        *ngIf="canEdit()"
+        [routerLink]="['/nursery/edit', nursery.uuid]"
+        class="btn btn-secondary"
+      >
+        <i class="fas fa-edit"></i>
+        Edit Details
+      </a>
+      <a routerLink="/nursery/list" class="btn">
+        <i class="fas fa-arrow-left"></i>
+        Back to List
+      </a>
+    </div>
+  </div>
+
+  <!-- ========== Approval Status Banner ========== -->
+  <div
+    class="approval-status-banner"
+    *ngIf="nursery && nursery.approvalStatus"
+    [class.status-approved]="nursery.approvalStatus === 'approved'"
+    [class.status-pending]="nursery.approvalStatus === 'pending'"
+    [class.status-rejected]="nursery.approvalStatus === 'rejected'"
+    [class.status-revision]="nursery.approvalStatus === 'revision_requested'"
+  >
+    <div class="banner-content">
+      <div class="banner-icon">
+        <i
+          class="fas"
+          [class.fa-check-circle]="nursery.approvalStatus === 'approved'"
+          [class.fa-clock]="nursery.approvalStatus === 'pending'"
+          [class.fa-times-circle]="nursery.approvalStatus === 'rejected'"
+          [class.fa-edit]="nursery.approvalStatus === 'revision_requested'"
+        ></i>
+      </div>
+      <div class="banner-text">
+        <div class="banner-title">
+          {{ getApprovalStatusTitle() }}
+        </div>
+        <div class="banner-description">
+          {{ getApprovalStatusDescription() }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="details-grid">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-leaf"></i></div>
+          Nursery Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Nursery Name:</label>
+          <span>{{ nursery.nameOfNursery }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Owner/Operator:</label>
+          <span>{{ nursery.ownerOperatorName }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Contact Person:</label>
+          <span>{{ nursery.contactPerson }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Scale:</label>
+          <span>{{ nursery.scale }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Type:</label>
+          <span>{{ nursery.type }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Business Model:</label>
+          <span>{{ nursery.businessModel }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Ownership Type:</label>
+          <span>{{ nursery.ownershipType }}</span>
+        </div>
+        <div class="detail-row" *ngIf="nursery.operationType">
+          <label>Operation Type:</label>
+          <span>{{ nursery.operationType }}</span>
+        </div>
+        <div class="detail-row">
+          <label>Status:</label>
+          <span
+            class="badge"
+            [class.badge-success]="nursery.status === 'ACTIVE'"
+            [class.badge-warning]="nursery.status === 'PENDING'"
+            [class.badge-danger]="nursery.status === 'INACTIVE'"
+          >
+            {{ nursery.status | titlecase }}
+          </span>
+        </div>
+        <div class="detail-row" *ngIf="nursery && nursery.approvalStatus">
+          <label>Approval Status:</label>
+          <span
+            class="badge approval-status-badge"
+            [class.badge-approved]="nursery.approvalStatus === 'approved'"
+            [class.badge-pending]="nursery.approvalStatus === 'pending'"
+            [class.badge-rejected]="nursery.approvalStatus === 'rejected'"
+            [class.badge-revision]="
+              nursery.approvalStatus === 'revision_requested'
+            "
+          >
+            <i
+              class="fas"
+              [class.fa-check-circle]="nursery.approvalStatus === 'approved'"
+              [class.fa-clock]="nursery.approvalStatus === 'pending'"
+              [class.fa-times-circle]="nursery.approvalStatus === 'rejected'"
+              [class.fa-edit]="nursery.approvalStatus === 'revision_requested'"
+            ></i>
+            {{
+              nursery.approvalStatus === "revision_requested"
+                ? "Revision Requested"
+                : (nursery.approvalStatus | titlecase)
+            }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <label>Start Date:</label>
+          <span>{{ nursery.startDate | date : "mediumDate" }}</span>
+        </div>
+        <div class="detail-row" *ngIf="nursery.reviewComments">
+          <label>Review Comments:</label>
+          <span>{{ nursery.reviewComments }}</span>
+        </div>
+        <div class="detail-row" *ngIf="nursery.reviewedBy">
+          <label>Reviewed By:</label>
+          <span>{{ nursery.reviewedBy }}</span>
+        </div>
+        <div class="detail-row" *ngIf="nursery.reviewedAt">
+          <label>Review Date:</label>
+          <span>{{ nursery.reviewedAt | date : "medium" }}</span>
+        </div>
+      </div>
+      <div
+        class="approval-actions"
+        *ngIf="canApprove() && nursery.approvalStatus === 'pending'"
+      >
+        <button
+          class="btn btn-sm btn-success"
+          (click)="approveNursery()"
+          title="Approve Registration"
+        >
+          <i class="fas fa-check"></i> Approve
+        </button>
+        <button
+          class="btn btn-sm btn-warning"
+          (click)="requestRevision()"
+          title="Request Revision"
+        >
+          <i class="fas fa-edit"></i> Request Revision
+        </button>
+        <button
+          class="btn btn-sm btn-danger"
+          (click)="rejectNursery()"
+          title="Reject Registration"
+        >
+          <i class="fas fa-times"></i> Reject
+        </button>
+      </div>
+      <div class="approval-actions" *ngIf="canResubmit()">
+        <button
+          class="btn btn-sm btn-primary"
+          (click)="resubmitForApproval()"
+          title="Resubmit for Approval"
+        >
+          <i class="fas fa-redo"></i> Resubmit for Approval
+        </button>
+      </div>
+    </div>
+
+    <!--<div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-map-marker-alt"></i>
+          </div>
+          Location Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Address:</label>
+          <span>{{ nursery.address }}</span>
+        </div>
+        <div class="detail-row">
+          <label>District:</label>
+          <span>{{ getDistrictName(nursery.district) }}</span>
+        </div>
+        <div class="detail-row" *ngIf="nursery.gpsCoordinates">
+          <label>GPS Coordinates:</label>
+          <span
+            >{{ nursery.gpsCoordinates.latitude }},
+            {{ nursery.gpsCoordinates.longitude }}</span
+          >
+        </div>
+        <div class="detail-row" *ngIf="nursery.sizeAcreage">
+          <label>Size (Acreage):</label>
+          <span class="area-highlight"
+            >{{ nursery.sizeAcreage | number : "1.1-1" }} acres</span
+          >
+        </div>
+        <div class="detail-row" *ngIf="nursery.sizeSqFt">
+          <label>Size (Square Feet):</label>
+          <span>{{ nursery.sizeSqFt | number }} sq ft</span>
+        </div>
+      </div>
+    </div>-->
+
+    <!-- Contact -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-user"></i></div>
+          Address & Contact Information
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Email:</label>
+          <span
+            ><a href="mailto:{{ nursery.emailAddress }}">{{
+              nursery.emailAddress || "—"
+            }}</a></span
+          >
+        </div>
+        <div class="detail-row">
+          <label>Phone:</label>
+          <span
+            ><a href="tel:{{ nursery.phoneNumber }}">{{
+              nursery.phoneNumber || "—"
+            }}</a></span
+          >
+        </div>
+        <div class="detail-row">
+          <label>Address:</label>
+          <span>{{ nursery.address || "—" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>District:</label>
+          <span>{{ getDistrictName(nursery.district) || "—" }}</span>
+        </div>
+
+        <ng-container *ngIf="hasCoords(); else noCoords">
+          <div class="detail-row">
+            <label>Coordinates:</label>
+            <span class="coordinates">{{ lat }}, {{ lng }}</span>
+          </div>
+
+          <!-- Map preview (inline) -->
+          <div class="map-card">
+            <div
+              id="previewMap"
+              class="map-preview"
+              style="height: 163px; margin-bottom: 4px"
+            ></div>
+            <div
+              class="map-toolbar"
+              style="display: flex; gap: 8px; justify-content: end"
+            >
+              <a
+                class="btn btn-secondary btn-sm"
+                [href]="'https://maps.google.com/?q=' + lat + ',' + lng"
+                target="_blank"
+              >
+                <i class="fas fa-external-link-alt"></i> View in Google Maps
+              </a>
+              <button
+                class="btn btn-sm btn-secondary"
+                (click)="toggleMapType()"
+              >
+                <i class="fas fa-layer-group"></i>
+                {{ currentMapType === "satellite" ? "Satellite" : "Road" }}
+              </button>
+              <button
+                class="btn btn-sm btn-primary"
+                (click)="openLocationPicker()"
+              >
+                <i class="fas fa-map-pin"></i> Edit on Map
+              </button>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #noCoords>
+          <div class="location-fallback">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+              <h4>Location not set</h4>
+              <p>Set the company’s location directly on the map.</p>
+              <button
+                *ngIf="canEdit()"
+                class="btn btn-primary btn-sm"
+                (click)="openLocationPicker()"
+              >
+                <i class="fas fa-map-pin"></i> Pick Location
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Location (inline map like nursery) -->
+    <div class="detail-section" style="display: none">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-map-marker-alt"></i>
+          </div>
+          Location
+        </h3>
+        <div class="section-actions" *ngIf="canEdit()">
+          <button class="btn btn-sm btn-primary" (click)="openLocationPicker()">
+            <i class="fas fa-map-pin"></i> Edit on Map
+          </button>
+        </div>
+      </div>
+
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Address:</label>
+          <span>{{ nursery.address || "—" }}</span>
+        </div>
+        <div class="detail-row">
+          <label>District:</label>
+          <span>{{ getDistrictName(nursery.district) || "—" }}</span>
+        </div>
+
+        <ng-container *ngIf="hasCoords(); else noCoords">
+          <div class="detail-row">
+            <label>Coordinates:</label>
+            <span class="coordinates">{{ lat }}, {{ lng }}</span>
+          </div>
+
+          <!-- Map preview (inline) -->
+          <div class="map-card">
+            <div
+              id="previewMap"
+              class="map-preview"
+              style="height: 360px"
+            ></div>
+            <div class="map-toolbar">
+              <a
+                class="btn btn-secondary btn-sm"
+                [href]="'https://maps.google.com/?q=' + lat + ',' + lng"
+                target="_blank"
+              >
+                <i class="fas fa-external-link-alt"></i> View in Google Maps
+              </a>
+              <button
+                class="btn btn-sm btn-secondary"
+                (click)="toggleMapType()"
+              >
+                <i class="fas fa-layer-group"></i>
+                {{ currentMapType === "satellite" ? "Satellite" : "Road" }}
+              </button>
+              <button
+                class="btn btn-sm btn-primary"
+                (click)="openLocationPicker()"
+              >
+                <i class="fas fa-map-pin"></i> Edit on Map
+              </button>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #noCoords>
+          <div class="location-fallback">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+              <h4>Location not set</h4>
+              <p>Set the company’s location directly on the map.</p>
+              <button
+                *ngIf="canEdit()"
+                class="btn btn-primary btn-sm"
+                (click)="openLocationPicker()"
+              >
+                <i class="fas fa-map-pin"></i> Pick Location
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-seedling"></i></div>
+          Plant Production
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="detail-row">
+          <label>Production Methods:</label>
+          <div
+            class="production-methods"
+            *ngIf="isArray(nursery.plantMaterialProduction)"
+          >
+            <span
+              class="method-tag"
+              *ngFor="let method of nursery.plantMaterialProduction"
+            >
+              {{ formatStringToCapitalized(method) }}
+            </span>
+            <span
+              *ngIf="nursery.plantMaterialProduction.length === 0"
+              class="no-data"
+            >
+              No production methods listed
+            </span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <label>Plant Species:</label>
+          <span>{{ nursery.producedPlants.length || 0 }} varieties</span>
+        </div>
+        <div class="detail-row">
+          <label>Total Plants:</label>
+          <span>{{ getTotalPlantsCount() | number }} plants</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Produced Plants Section -->
+  <section
+    class="produced-plants-section"
+    *ngIf="nursery.producedPlants && nursery.producedPlants.length > 0"
+  >
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-leaf"></i></div>
+          Produced Plants ({{ nursery.producedPlants.length }})
+        </h3>
+        <button
+          *ngIf="canAddProducedPlant()"
+          class="btn btn-sm btn-success"
+          (click)="showAddPlantForm = true"
+        >
+          <i class="fas fa-plus"></i>
+          Add Plant
+        </button>
+      </div>
+      <div class="detail-content">
+        <div class="plants-grid" *ngIf="isArray(nursery.producedPlants)">
+          <div
+            class="plant-card"
+            [class.plant-inactive]="plant.isActive === false"
+            *ngFor="let plant of getSortedProducedPlants()"
+          >
+            <div class="plant-header">
+              <div class="plant-title-section">
+                <div>
+                  <h5>
+                    {{ plant.plantName }}
+                    <div class="badge-group">
+                      <span
+                        class="badge badge-status"
+                        style="font-size: 12px; padding: 2px 10px"
+                        [class.badge-success]="plant.isActive !== false"
+                        [class.badge-inactive]="plant.isActive === false"
+                        *ngIf="plant.isActive !== undefined"
+                      >
+                        {{ plant.isActive !== false ? "Active" : "Inactive" }}
+                      </span>
+                      <span
+                        class="badge badge-priority"
+                        *ngIf="isPriorityPlant(plant)"
+                        title="Priority Plant"
+                      >
+                        <i class="fas fa-star"></i> Priority
+                      </span>
+                    </div>
+                  </h5>
+                </div>
+
+                <div
+                  style="display: grid"
+                  [ngClass]="plant.isActive ? 'plant-active' : 'plant-inactive'"
+                  (click)="togglePlantActive(plant)"
+                  [title]="
+                    plant.isActive ? 'Deactivate Plant' : 'Activate Plant'
+                  "
+                >
+                  <svg
+                    class="toggle-off"
+                    width="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      clip-rule="evenodd"
+                      d="M16.5455 6H7.45455C4.44545 6 2 8.69 2 12C2 15.31 4.44545 18 7.45455 18H16.5455C19.5545 18 22 15.31 22 12C22 8.69 19.5545 6 16.5455 6ZM16.4444 16H7.55556C5.59111 16 4 14.21 4 12C4 9.79 5.59111 8 7.55556 8H16.4444C18.4089 8 20 9.79 20 12C20 14.21 18.4089 16 16.4444 16ZM5 12C5 10.34 6.34 9 8 9C9.66 9 11 10.34 11 12C11 13.66 9.66 15 8 15C6.34 15 5 13.66 5 12Z"
+                      fill="#000000"
+                    ></path>
+                  </svg>
+                  <svg
+                    class="toggle-on"
+                    width="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      clip-rule="evenodd"
+                      d="M16.5455 6H7.45455C4.44545 6 2 8.69 2 12C2 15.31 4.44545 18 7.45455 18H16.5455C19.5545 18 22 15.31 22 12C22 8.69 19.5545 6 16.5455 6ZM16.4444 16H7.55556C5.59111 16 4 14.21 4 12C4 9.79 5.59111 8 7.55556 8H16.4444C18.4089 8 20 9.79 20 12C20 14.21 18.4089 16 16.4444 16ZM13 12C13 10.34 14.34 9 16 9C17.66 9 19 10.34 19 12C19 13.66 17.66 15 16 15C14.34 15 13 13.66 13 12Z"
+                      fill="#000000"
+                    ></path>
+                  </svg>
+                </div>
+              </div>
+              <span class="plant-type">{{ plant.plantType }}</span>
+            </div>
+
+            <div
+              class="plant-details"
+              [class.plant-inactive]="plant.isActive === false"
+              [class.plant-priority]="plant.isPriority === true"
+            >
+              <div class="detail-item">
+                <i class="fas fa-dna detail-icon"></i>
+                <span class="detail-label">Plant Variety:</span>
+                <span class="detail-value">{{ plant.plantVariety }}</span>
+              </div>
+              <div class="detail-item" *ngIf="plant.propagationMethod">
+                <i class="fas fa-microscope detail-icon"></i>
+                <span class="detail-label">Propagation Method:</span>
+                <span class="detail-value">{{
+                  formatStringToCapitalized(formatEnumDisplay(plant.propagationMethod))
+                }}</span>
+              </div>
+              <div class="detail-item" *ngIf="plant.technologyUsed">
+                <i class="fas fa-cogs detail-icon"></i>
+                <span class="detail-label">Technology Used:</span>
+                <span class="detail-value">{{
+                  formatStringToCapitalized(formatEnumDisplay(plant.technologyUsed))
+                }}</span>
+              </div>
+              <div class="detail-item">
+                <i class="fas fa-calendar detail-icon"></i>
+                <span class="detail-label">Availability:</span>
+                <span class="detail-value">{{
+                  formatStringToCapitalized(formatEnumDisplay(plant.availability))
+                }}</span>
+              </div>
+              <div class="detail-item" *ngIf="plant.seasonalDetails">
+                <i class="fas fa-clock detail-icon"></i>
+                <span class="detail-label">Seasonal Details:</span>
+                <span class="detail-value">{{ plant.seasonalDetails }}</span>
+              </div>
+              <div class="detail-item" *ngIf="plant.quantity">
+                <i class="fas fa-seedling detail-icon"></i>
+                <span class="detail-label">Quantity:</span>
+                <span class="detail-value"
+                  >{{ plant.quantity | number }}
+                  {{ plant.unit || "plants" }}s</span
+                >
+              </div>
+              <div class="detail-item" *ngIf="plant.pricePerUnit">
+                <i class="fas fa-dollar-sign detail-icon"></i>
+                <span class="detail-label">Price:</span>
+                <span class="detail-value"
+                  >BZD {{ plant.pricePerUnit | number : "1.2-2" }}/{{
+                    plant.unit || "unit"
+                  }}</span
+                >
+              </div>
+              <div
+                class="detail-item"
+                *ngIf="
+                  plant.sourceOfPlantingMaterial &&
+                  plant.sourceOfPlantingMaterial.length > 0
+                "
+              >
+                <i class="fas fa-seedling detail-icon"></i>
+                <span class="detail-label">Source of Planting Material:</span>
+                <div class="detail-value tags-list">
+                  <span
+                    *ngFor="let source of plant.sourceOfPlantingMaterial"
+                  >
+                    {{ source }}
+                  </span>
+                </div>
+              </div>
+              <div
+                class="detail-item"
+                *ngIf="
+                  plant.packagingForSale && plant.packagingForSale.length > 0
+                "
+              > 
+                <i class="fas fa-box detail-icon"></i>
+                <span class="detail-label">Packaging for Sale:</span>
+                <div class="detail-value tags-list">
+                  <span
+                    *ngFor="let packaging of plant.packagingForSale"
+                  >
+                    {{ packaging }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="plant-actions"
+              [class.plant-inactive]="plant.isActive === false"
+              [class.plant-priority]="plant.isPriority === true"
+              *ngIf="canAddProducedPlant()"
+            >
+              <button
+                style="border: none"
+                class="btn btn-sm btn-secondary"
+                (click)="startEditPlant(plant)"
+                title="Edit plant"
+              >
+                <i class="fas fa-edit"></i>
+                Edit
+              </button>
+              <button
+                style="border: none"
+                class="btn btn-sm btn-info"
+                (click)="clonePlant(plant)"
+                title="Clone plant"
+              >
+                <i class="fas fa-copy"></i>
+                Clone
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- No Plants Section -->
+  <section
+    class="no-plants-section"
+    *ngIf="!nursery.producedPlants || nursery.producedPlants.length === 0"
+  >
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon"><i class="fas fa-leaf"></i></div>
+          Produced Plants (0)
+        </h3>
+      </div>
+      <div class="detail-content">
+        <div class="empty-plants-state">
+          <i class="fas fa-seedling"></i>
+          <h5>No Plants Registered</h5>
+          <p>This nursery has no plant production records yet.</p>
+          <button
+            *ngIf="canAddProducedPlant()"
+            class="btn btn-success"
+            (click)="showAddPlantForm = true"
+          >
+            <i class="fas fa-plus"></i>
+            Add First Plant
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Add Plant Modal -->
+  <div
+    class="modal-backdrop"
+    *ngIf="showAddPlantForm"
+    (click)="cancelAddPlantForm()"
+  >
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          <i [class]="isEditMode ? 'fas fa-edit' : 'fas fa-plus'"></i>
+          {{ isEditMode ? "Edit Plant" : "Add Plant" }}
+        </h3>
+      </div>
+
+      <form
+        [formGroup]="producedPlantForm"
+        (ngSubmit)="onAddPlantSubmit()"
+        class="modal-body"
+      >
+        <!-- Warning if plant has no UUID -->
+        <div
+          *ngIf="isEditMode && editingPlant && !canEditPlant(editingPlant)"
+          class="alert alert-warning"
+          style="
+            margin-bottom: 16px;
+            padding: 12px;
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 4px;
+            color: #856404;
+          "
+        >
+          <i class="fas fa-exclamation-triangle" style="margin-right: 8px"></i>
+          <strong>Warning:</strong> This plant does not have a UUID and cannot
+          be updated. You can view the data, but changes cannot be saved. Please
+          delete and recreate the plant if you need to make changes.
+        </div>
+        <!-- Basic Plant Information -->
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Search Plant Registry *</label>
+            <div class="variety-search-container" style="position: relative">
+              <input
+                type="text"
+                class="form-control"
+                [value]="varietySearchTerm"
+                (input)="onVarietySearchChange($any($event.target).value)"
+                (focus)="onVarietyInputFocus()"
+                (blur)="onVarietyInputBlur()"
+                placeholder="Search plant registry (species/variety)..."
+                autocomplete="off"
+                [class.error]="isVarietySelectionInvalid()"
+                [style.border]="
+                  isVarietySelectionInvalid() ? '2px solid #ef4444' : ''
+                "
+                [style.background-color]="
+                  isVarietySelectionInvalid() ? '#fee2e2' : ''
+                "
+              />
+              <input type="hidden" formControlName="varietyUuid" />
+              <div
+                class="variety-dropdown"
+                *ngIf="showVarietyDropdown && filteredVarieties.length > 0"
+                style="
+                  position: absolute;
+                  top: 100%;
+                  left: 0;
+                  right: 0;
+                  background: white;
+                  border: 1px solid #ddd;
+                  border-radius: 4px;
+                  max-height: 300px;
+                  overflow-y: auto;
+                  z-index: 1000;
+                  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                  margin-top: 2px;
+                "
+              >
+                <div
+                  *ngFor="let variety of filteredVarieties"
+                  (mousedown)="selectVariety(variety); $event.preventDefault()"
+                  style="
+                    padding: 12px;
+                    cursor: pointer;
+                    border-bottom: 1px solid #eee;
+                    transition: background-color 0.2s;
+                  "
+                  onmouseover="this.style.backgroundColor='#f5f5f5'"
+                  onmouseout="this.style.backgroundColor='white'"
+                >
+                  <div style="font-weight: 600; color: #333">
+                    {{ variety.commonName }}
+                    <span
+                      *ngIf="variety.varietyName"
+                      style="color: #666; font-weight: normal"
+                    >
+                      - {{ variety.varietyName }}
+                    </span>
+                  </div>
+                  <div
+                    *ngIf="variety.scientificName"
+                    style="font-size: 12px; color: #999; margin-top: 4px"
+                  >
+                    {{ variety.scientificName }}
+                  </div>
+                </div>
+              </div>
+              <div
+                class="variety-dropdown-empty"
+                *ngIf="
+                  showVarietyDropdown &&
+                  filteredVarieties.length === 0 &&
+                  varietySearchTerm
+                "
+                style="
+                  position: absolute;
+                  top: 100%;
+                  left: 0;
+                  right: 0;
+                  background: white;
+                  border: 1px solid #ddd;
+                  border-radius: 4px;
+                  padding: 15px;
+                  text-align: center;
+                  color: #666;
+                  z-index: 1000;
+                  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                  margin-top: 2px;
+                "
+              >
+                No varieties found matching "{{ varietySearchTerm }}"
+              </div>
+            </div>
+            <div class="error-message" *ngIf="isVarietySelectionInvalid()">
+              <span
+                *ngIf="
+                  producedPlantForm
+                    .get('varietyUuid')
+                    ?.hasError('varietyNotSelected')
+                "
+              >
+                Please select a plant from the dropdown. You cannot type a
+                custom plant name.
+              </span>
+              <span
+                *ngIf="
+                  !producedPlantForm
+                    .get('varietyUuid')
+                    ?.hasError('varietyNotSelected')
+                "
+              >
+                Please select a plant from the Plant Registry. Type in the
+                search field and select from the dropdown.
+              </span>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Plant Type *</label>
+            <select
+              class="form-control"
+              formControlName="plantType"
+              [class.error]="isPlantFieldInvalid('plantType')"
+              [style.border]="
+                isPlantFieldInvalid('plantType') ? '2px solid #ef4444' : ''
+              "
+              [style.background-color]="
+                selectedVariety
+                  ? '#f9f9f9'
+                  : isPlantFieldInvalid('plantType')
+                  ? '#fee2e2'
+                  : ''
+              "
+              [disabled]="selectedVariety !== null"
+            >
+              <option value="">Select Plant Type</option>
+              <option *ngFor="let type of plantTypes" [value]="type">
+                {{ type }}
+              </option>
+            </select>
+            <div class="error-message" *ngIf="isPlantFieldInvalid('plantType')">
+              Plant type is required
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-populated fields (read-only when variety is selected) -->
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Plant Name *</label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="plantName"
+              placeholder="Auto-populated from registry selection"
+              [readonly]="selectedVariety !== null"
+              [class.error]="isPlantFieldInvalid('plantName')"
+              [style.border]="
+                isPlantFieldInvalid('plantName') ? '2px solid #ef4444' : ''
+              "
+              [style.background-color]="
+                selectedVariety
+                  ? '#f9f9f9'
+                  : isPlantFieldInvalid('plantName')
+                  ? '#fee2e2'
+                  : ''
+              "
+            />
+            <div class="error-message" *ngIf="isPlantFieldInvalid('plantName')">
+              Plant name is required
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Plant Variety *</label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="plantVariety"
+              placeholder="Auto-populated from registry selection"
+              [readonly]="selectedVariety !== null"
+              [class.error]="isPlantFieldInvalid('plantVariety')"
+              [style.border]="
+                isPlantFieldInvalid('plantVariety') ? '2px solid #ef4444' : ''
+              "
+              [style.background-color]="
+                selectedVariety
+                  ? '#f9f9f9'
+                  : isPlantFieldInvalid('plantVariety')
+                  ? '#fee2e2'
+                  : ''
+              "
+            />
+            <div
+              class="error-message"
+              *ngIf="isPlantFieldInvalid('plantVariety')"
+            >
+              Plant variety is required
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Propagation Method *</label>
+            <select
+              class="form-control"
+              formControlName="propagationMethod"
+              [class.error]="isPlantFieldInvalid('propagationMethod')"
+              [style.border]="
+                isPlantFieldInvalid('propagationMethod')
+                  ? '2px solid #ef4444'
+                  : ''
+              "
+              [style.background-color]="
+                selectedVariety
+                  ? '#f9f9f9'
+                  : isPlantFieldInvalid('propagationMethod')
+                  ? '#fee2e2'
+                  : ''
+              "
+              [disabled]="selectedVariety !== null"
+            >
+              <option value="">Select Method</option>
+              <option
+                *ngFor="let method of propagationMethods"
+                [value]="method"
+              >
+                {{ formatEnumDisplay(method) }}
+              </option>
+            </select>
+            <div
+              class="error-message"
+              *ngIf="isPlantFieldInvalid('propagationMethod')"
+            >
+              Propagation method is required
+            </div>
+          </div>
+        </div>
+
+        <!-- Production Details -->
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Technology Used *</label>
+            <select
+              class="form-control"
+              formControlName="technologyUsed"
+              [class.error]="isPlantFieldInvalid('technologyUsed')"
+              [style.border]="
+                isPlantFieldInvalid('technologyUsed') ? '2px solid #ef4444' : ''
+              "
+              [style.background-color]="
+                isPlantFieldInvalid('technologyUsed') ? '#fee2e2' : ''
+              "
+            >
+              <option value="">Select Technology</option>
+              <option *ngFor="let tech of technologyOptions" [value]="tech">
+                {{ formatEnumDisplay(tech) }}
+              </option>
+            </select>
+            <div
+              class="error-message"
+              *ngIf="isPlantFieldInvalid('technologyUsed')"
+            >
+              Technology used is required
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Availability *</label>
+            <select
+              class="form-control"
+              formControlName="availability"
+              [class.error]="isPlantFieldInvalid('availability')"
+              [style.border]="
+                isPlantFieldInvalid('availability') ? '2px solid #ef4444' : ''
+              "
+              [style.background-color]="
+                isPlantFieldInvalid('availability') ? '#fee2e2' : ''
+              "
+            >
+              <option value="">Select Availability</option>
+              <option *ngFor="let avail of availabilityOptions" [value]="avail">
+                {{ formatEnumDisplay(avail) }}
+              </option>
+            </select>
+            <div
+              class="error-message"
+              *ngIf="isPlantFieldInvalid('availability')"
+            >
+              Availability is required
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority Field -->
+        <div class="form-row">
+          <label>
+            <input
+              type="checkbox"
+              formControlName="isPriority"
+              style="margin-right: 8px"
+            />
+            Priority Plant
+            <i
+              class="fas fa-question-circle help-icon"
+              title="Mark this plant as a priority for the nursery"
+            ></i>
+          </label>
+          <small class="form-text text-muted">
+            Priority plants will be displayed first in the list
+          </small>
+        </div>
+
+        <div
+          class="form-row"
+          *ngIf="
+            producedPlantForm.get('availability')?.value?.toUpperCase() ===
+            'SEASONAL'
+          "
+        >
+          <label>Seasonal Details</label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="seasonalDetails"
+            placeholder="e.g., October-March, Dry season only"
+          />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Quantity</label>
+            <input
+              type="number"
+              class="form-control"
+              formControlName="quantity"
+              min="0"
+              placeholder="e.g., 500"
+            />
+          </div>
+          <div class="form-row">
+            <label>Unit *</label>
+            <select
+              class="form-control"
+              formControlName="unit"
+              [class.error]="isPlantFieldInvalid('unit')"
+              [style.border]="
+                isPlantFieldInvalid('unit') ? '2px solid #ef4444' : ''
+              "
+              [style.background-color]="
+                isPlantFieldInvalid('unit') ? '#fee2e2' : ''
+              "
+            >
+              <option value="">Select Unit</option>
+              <option *ngFor="let unit of unitOptions" [value]="unit">
+                {{ unit }}
+              </option>
+            </select>
+            <div class="error-message" *ngIf="isPlantFieldInvalid('unit')">
+              Unit is required
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Price per Unit (BZD)</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="pricePerUnit"
+            min="0"
+            step="0.01"
+            placeholder="e.g., 15.00"
+          />
+        </div>
+
+        <!-- Source of Planting Material -->
+        <div class="form-row">
+          <label>Source of Planting Material</label>
+          <div class="array-input">
+            <select class="form-control" #materialSelect>
+              <option value="">Select Source</option>
+              <option
+                *ngFor="let source of sourceOfPlantingMaterialOptions"
+                [value]="source"
+              >
+                {{ source }}
+              </option>
+            </select>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              (click)="
+                addSourceOfPlantingMaterial(materialSelect.value);
+                materialSelect.value = ''
+              "
+            >
+              <i class="fas fa-plus"></i>
+              Add
+            </button>
+          </div>
+          <div class="array-list">
+            <span
+              class="array-tag"
+              *ngFor="let material of sourceOfPlantingMaterial; let i = index"
+            >
+              {{ material }}
+              <button
+                type="button"
+                class="remove-tag"
+                (click)="removeSourceOfPlantingMaterial(i)"
+              >
+                ×
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <!-- Packaging for Sale -->
+        <div class="form-row">
+          <label>Packaging for Sale</label>
+          <div class="array-input">
+            <select class="form-control" #packagingSelect>
+              <option value="">Select Packaging</option>
+              <option
+                *ngFor="let packaging of packagingForSaleOptions"
+                [value]="packaging"
+              >
+                {{ packaging }}
+              </option>
+            </select>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              (click)="
+                addPackagingForSale(packagingSelect.value);
+                packagingSelect.value = ''
+              "
+            >
+              <i class="fas fa-plus"></i>
+              Add
+            </button>
+          </div>
+          <div class="array-list">
+            <span
+              class="array-tag"
+              *ngFor="let packaging of packagingForSale; let i = index"
+            >
+              {{ packaging }}
+              <button
+                type="button"
+                class="remove-tag"
+                (click)="removePackagingForSale(i)"
+              >
+                ×
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelAddPlantForm()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="
+              isSubmittingPlant ||
+              (isEditMode && editingPlant && !canEditPlant(editingPlant))
+            "
+            [title]="
+              isEditMode && editingPlant && !canEditPlant(editingPlant)
+                ? 'Cannot save: Plant UUID missing'
+                : ''
+            "
+          >
+            <span *ngIf="isSubmittingPlant" class="spinner"></span>
+            <i
+              *ngIf="!isSubmittingPlant"
+              [class]="isEditMode ? 'fas fa-save' : 'fas fa-plus'"
+            ></i>
+            {{
+              isSubmittingPlant
+                ? isEditMode
+                  ? "Updating..."
+                  : "Adding..."
+                : isEditMode
+                ? "Update Plant"
+                : "Add Plant"
+            }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== Attachments (Nursery Image moved here) ========== -->
+  <section class="attachments-section">
+    <div class="detail-section">
+      <div class="section-header">
+        <h3>
+          <div class="section-header-icon">
+            <i class="fas fa-paperclip"></i>
+          </div>
+          Attachments
+        </h3>
+        <div class="section-actions" *ngIf="canEdit()">
+          <div class="upload-controls">
+            <select
+              class="form-control form-control-sm attachment-type-selector"
+              [(ngModel)]="selectedAttachmentType"
+            >
+              <option value="IMAGE">Image</option>
+              <option value="SUPPORT_DOCUMENT">Support Document</option>
+              <option value="CERTIFICATE">Certificate</option>
+            </select>
+            <label class="file-btn">
+              <input
+                type="file"
+                (change)="onAttachmentSelected($event)"
+                [disabled]="isUploading"
+                [accept]="
+                  selectedAttachmentType === 'IMAGE'
+                    ? 'image/*'
+                    : '.pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx'
+                "
+              />
+              <span class="btn btn-success">
+                <i class="fas fa-upload"></i>
+                {{
+                  isUploading
+                    ? "Uploading..."
+                    : "Upload " +
+                      (selectedAttachmentType === "IMAGE"
+                        ? "Image"
+                        : selectedAttachmentType === "CERTIFICATE"
+                        ? "Certificate"
+                        : "Document")
+                }}
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-content">
+        <!-- Tabs -->
+        <div class="attachment-tabs">
+          <button
+            class="attachment-tab"
+            [class.active]="activeAttachmentTab === 'images'"
+            (click)="setActiveAttachmentTab('images')"
+          >
+            <i class="fas fa-image"></i>
+            Images
+            <span
+              class="tab-badge"
+              *ngIf="getAttachmentsByType('IMAGE').length > 0"
+            >
+              {{ getAttachmentsByType("IMAGE").length }}
+            </span>
+          </button>
+          <button
+            class="attachment-tab"
+            [class.active]="activeAttachmentTab === 'documents'"
+            (click)="setActiveAttachmentTab('documents')"
+          >
+            <i class="fas fa-file-alt"></i>
+            Support Documents
+            <span
+              class="tab-badge"
+              *ngIf="getAttachmentsByType('SUPPORT_DOCUMENT').length > 0"
+            >
+              {{ getAttachmentsByType("SUPPORT_DOCUMENT").length }}
+            </span>
+          </button>
+          <button
+            class="attachment-tab"
+            [class.active]="activeAttachmentTab === 'certificates'"
+            (click)="setActiveAttachmentTab('certificates')"
+          >
+            <i class="fas fa-certificate"></i>
+            Certificates
+            <span
+              class="tab-badge"
+              *ngIf="getAttachmentsByType('CERTIFICATE').length > 0"
+            >
+              {{ getAttachmentsByType("CERTIFICATE").length }}
+            </span>
+          </button>
+        </div>
+
+        <!-- Images Tab Content -->
+        <div
+          class="attachment-tab-content"
+          *ngIf="activeAttachmentTab === 'images'"
+        >
+          <div
+            class="attachments-grid"
+            *ngIf="getAttachmentsByType('IMAGE').length > 0; else noImages"
+          >
+            <div
+              class="attachment-card"
+              *ngFor="
+                let att of getAttachmentsByType('IMAGE');
+                trackBy: trackByAttachmentUuid
+              "
+              (click)="openPreview(att)"
+              style="cursor: pointer"
+            >
+              <div class="attachment-head">
+                <div class="attachment-icon">
+                  <i class="fas fa-image" style="color: #4caf50"></i>
+                </div>
+                <div class="preview" *ngIf="isImageAttachment(att)">
+                  <img
+                    *ngIf="getAttachmentImageUrl(att)"
+                    [src]="getAttachmentImageUrl(att)"
+                    alt="{{ att.fileName }}"
+                    (error)="onPreviewError($event)"
+                    (click)="$event.stopPropagation()"
+                    style="
+                      width: 120px;
+                      height: 120px;
+                      object-fit: cover;
+                      border-radius: 4px;
+                      cursor: pointer;
+                    "
+                    [attr.loading]="'lazy'"
+                    [attr.decoding]="'async'"
+                  />
+                </div>
+                <div class="meta">
+                  <div class="title">
+                    {{ att.title || att.fileName || "Image" }}
+                  </div>
+                  <div class="sub">{{ att.createdDate | date : "medium" }}</div>
+                  <div class="type-badge image" *ngIf="!att.isNurseryImage">
+                    Image
+                  </div>
+                  <div class="type-badge main-image" *ngIf="att.isNurseryImage">
+                    Main Image
+                  </div>
+                </div>
+              </div>
+              <div
+                class="attachment-actions"
+                (click)="$event.stopPropagation()"
+              >
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="downloadAttachment(att)"
+                  type="button"
+                >
+                  <i class="fas fa-download"></i> Download
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  *ngIf="canEdit() && !att.isNurseryImage"
+                  (click)="deleteAttachment(att)"
+                >
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+                <button
+                  class="btn btn-sm btn-primary"
+                  *ngIf="canEdit() && att.isNurseryImage"
+                  (click)="showImageUpload = true"
+                >
+                  <i class="fas fa-edit"></i> Update
+                </button>
+              </div>
+            </div>
+          </div>
+          <ng-template #noImages>
+            <div class="empty-state">
+              <i class="fas fa-image"></i>
+              <p>No images yet.</p>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Support Documents Tab Content -->
+        <div
+          class="attachment-tab-content"
+          *ngIf="activeAttachmentTab === 'documents'"
+        >
+          <div
+            class="attachments-grid"
+            *ngIf="
+              getAttachmentsByType('SUPPORT_DOCUMENT').length > 0;
+              else noDocuments
+            "
+          >
+            <div
+              class="attachment-card"
+              *ngFor="
+                let att of getAttachmentsByType('SUPPORT_DOCUMENT');
+                trackBy: trackByAttachmentUuid
+              "
+              (click)="openPreview(att)"
+              style="cursor: pointer"
+            >
+              <div class="attachment-head">
+                <div class="attachment-icon">
+                  <i
+                    class="fas fa-file-alt"
+                    *ngIf="!att.fileType?.startsWith('image/')"
+                  ></i>
+                  <i
+                    class="fas fa-file-pdf"
+                    *ngIf="att.fileType === 'application/pdf'"
+                  ></i>
+                  <i
+                    class="fas fa-file-word"
+                    *ngIf="att.fileType?.includes('word')"
+                  ></i>
+                  <i
+                    class="fas fa-file-excel"
+                    *ngIf="
+                      att.fileType?.includes('excel') ||
+                      att.fileType?.includes('spreadsheet')
+                    "
+                  ></i>
+                </div>
+                <div class="preview" *ngIf="isImageAttachment(att)">
+                  <img
+                    *ngIf="getAttachmentImageUrl(att)"
+                    [src]="getAttachmentImageUrl(att)"
+                    alt="{{ att.fileName }}"
+                    (error)="onPreviewError($event)"
+                    (click)="$event.stopPropagation()"
+                    style="
+                      width: 120px;
+                      height: 120px;
+                      object-fit: cover;
+                      border-radius: 4px;
+                      cursor: pointer;
+                    "
+                    [attr.loading]="'lazy'"
+                    [attr.decoding]="'async'"
+                  />
+                </div>
+                <div class="meta">
+                  <div class="title">
+                    {{ att.title || att.fileName || "Attachment" }}
+                  </div>
+                  <div class="sub">{{ att.createdDate | date : "medium" }}</div>
+                  <div class="type-badge support-document">
+                    Support Document
+                  </div>
+                </div>
+              </div>
+              <div
+                class="attachment-actions"
+                (click)="$event.stopPropagation()"
+              >
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="downloadAttachment(att)"
+                  type="button"
+                >
+                  <i class="fas fa-download"></i> Download
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  *ngIf="canEdit()"
+                  (click)="deleteAttachment(att)"
+                >
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </div>
+            </div>
+          </div>
+          <ng-template #noDocuments>
+            <div class="empty-state">
+              <i class="fas fa-folder-open"></i>
+              <p>No support documents yet.</p>
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Certificates Tab Content -->
+        <div
+          class="attachment-tab-content"
+          *ngIf="activeAttachmentTab === 'certificates'"
+        >
+          <div
+            class="attachments-grid"
+            *ngIf="
+              getAttachmentsByType('CERTIFICATE').length > 0;
+              else noCertificates
+            "
+          >
+            <div
+              class="attachment-card"
+              *ngFor="
+                let att of getAttachmentsByType('CERTIFICATE');
+                trackBy: trackByAttachmentUuid
+              "
+              (click)="openPreview(att)"
+              style="cursor: pointer"
+            >
+              <div class="attachment-head">
+                <div class="attachment-icon">
+                  <i class="fas fa-certificate" style="color: #ffc107"></i>
+                </div>
+                <div class="preview" *ngIf="isImageAttachment(att)">
+                  <img
+                    *ngIf="getAttachmentImageUrl(att)"
+                    [src]="getAttachmentImageUrl(att)"
+                    alt="{{ att.fileName }}"
+                    (error)="onPreviewError($event)"
+                    (click)="$event.stopPropagation()"
+                    style="
+                      width: 120px;
+                      height: 120px;
+                      object-fit: cover;
+                      border-radius: 4px;
+                      cursor: pointer;
+                    "
+                    [attr.loading]="'lazy'"
+                    [attr.decoding]="'async'"
+                  />
+                </div>
+                <div class="meta">
+                  <div class="title">
+                    {{ att.title || att.fileName || "Certificate" }}
+                  </div>
+                  <div class="sub">{{ att.createdDate | date : "medium" }}</div>
+                  <div class="type-badge certificate">Certificate</div>
+                </div>
+              </div>
+              <div
+                class="attachment-actions"
+                (click)="$event.stopPropagation()"
+              >
+                <button
+                  class="btn btn-sm btn-secondary"
+                  (click)="downloadAttachment(att)"
+                  type="button"
+                >
+                  <i class="fas fa-download"></i> Download
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  *ngIf="canEdit()"
+                  (click)="deleteAttachment(att)"
+                >
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </div>
+            </div>
+          </div>
+          <ng-template #noCertificates>
+            <div class="empty-state">
+              <i class="fas fa-certificate"></i>
+              <p>No certificates yet.</p>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Preview Modal -->
+  <div
+    class="preview-modal"
+    *ngIf="showPreviewModal && selectedAttachment"
+    (click)="closePreview()"
+  >
+    <div class="preview-modal-content" (click)="$event.stopPropagation()">
+      <div class="preview-modal-header">
+        <h3>
+          {{
+            selectedAttachment.title ||
+              selectedAttachment.fileName ||
+              "Attachment Preview"
+          }}
+        </h3>
+        <button class="btn-close" (click)="closePreview()" title="Close">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="preview-modal-body">
+        <!-- Image Preview -->
+        <div
+          *ngIf="isImageAttachment(selectedAttachment)"
+          class="image-preview-container"
+        >
+          <img
+            [src]="getPreviewImageUrl(selectedAttachment)"
+            [alt]="selectedAttachment.fileName"
+            (error)="onPreviewError($event)"
+            class="preview-image-full"
+          />
+        </div>
+
+        <!-- PDF Preview -->
+        <div
+          *ngIf="selectedAttachment.fileType === 'application/pdf'"
+          class="pdf-preview-container"
+        >
+          <iframe
+            *ngIf="getPreviewImageUrl(selectedAttachment)"
+            [src]="getPreviewImageUrl(selectedAttachment)"
+            class="pdf-preview-iframe"
+            [title]="selectedAttachment.fileName"
+          ></iframe>
+          <div
+            class="pdf-fallback"
+            *ngIf="!getPreviewImageUrl(selectedAttachment)"
+          >
+            <div class="preview-placeholder">
+              <i
+                class="fas fa-file-pdf"
+                style="font-size: 64px; color: #dc3545; margin-bottom: 16px"
+              ></i>
+              <p>PDF Preview</p>
+              <p class="preview-filename">{{ selectedAttachment.fileName }}</p>
+              <button
+                class="btn btn-primary"
+                (click)="downloadAttachment(selectedAttachment)"
+                type="button"
+              >
+                <i class="fas fa-download"></i> Download PDF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Document Preview (Word, Excel, etc.) -->
+        <div
+          *ngIf="
+            selectedAttachment.fileType &&
+            !selectedAttachment.fileType.startsWith('image/') &&
+            selectedAttachment.fileType !== 'application/pdf' &&
+            !isImageAttachment(selectedAttachment)
+          "
+          class="document-preview-container"
+        >
+          <div class="preview-placeholder">
+            <i
+              class="fas fa-file-alt"
+              style="font-size: 64px; color: #6c757d; margin-bottom: 16px"
+            ></i>
+            <p>Document Preview</p>
+            <p class="preview-filename">{{ selectedAttachment.fileName }}</p>
+            <p class="preview-filetype">{{ selectedAttachment.fileType }}</p>
+            <button
+              class="btn btn-primary"
+              (click)="downloadAttachment(selectedAttachment)"
+              type="button"
+            >
+              <i class="fas fa-download"></i> Download Document
+            </button>
+          </div>
+        </div>
+
+        <!-- Fallback for unknown types -->
+        <div
+          *ngIf="
+            !selectedAttachment.fileType ||
+            (!isImageAttachment(selectedAttachment) &&
+              selectedAttachment.fileType !== 'application/pdf' &&
+              !selectedAttachment.fileType.includes('word') &&
+              !selectedAttachment.fileType.includes('excel'))
+          "
+          class="generic-preview-container"
+        >
+          <div class="preview-placeholder">
+            <i
+              class="fas fa-file"
+              style="font-size: 64px; color: #6c757d; margin-bottom: 16px"
+            ></i>
+            <p>File Preview</p>
+            <p class="preview-filename">{{ selectedAttachment.fileName }}</p>
+            <button
+              class="btn btn-primary"
+              (click)="downloadAttachment(selectedAttachment)"
+              type="button"
+            >
+              <i class="fas fa-download"></i> Download File
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="preview-modal-footer">
+        <div class="preview-meta">
+          <span *ngIf="selectedAttachment.createdDate">
+            <i class="fas fa-calendar"></i>
+            {{ selectedAttachment.createdDate | date : "medium" }}
+          </span>
+          <span
+            *ngIf="selectedAttachment.attachmentType"
+            class="type-badge-preview"
+            [class.image]="selectedAttachment.attachmentType === 'IMAGE'"
+            [class.certificate]="
+              selectedAttachment.attachmentType === 'CERTIFICATE'
+            "
+            [class.support-document]="
+              selectedAttachment.attachmentType === 'SUPPORT_DOCUMENT'
+            "
+          >
+            {{
+              selectedAttachment.attachmentType === "IMAGE"
+                ? "Image"
+                : selectedAttachment.attachmentType === "CERTIFICATE"
+                ? "Certificate"
+                : "Support Document"
+            }}
+          </span>
+        </div>
+        <div class="preview-actions">
+          <button
+            class="btn btn-secondary"
+            (click)="downloadAttachment(selectedAttachment)"
+            type="button"
+          >
+            <i class="fas fa-download"></i> Download
+          </button>
+          <button class="btn btn-secondary" (click)="closePreview()">
+            <i class="fas fa-times"></i> Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approval History -->
+  <div class="cols-2-grid">
+    <section
+      class="approval-history"
+      *ngIf="
+        nursery.approvalStatus ||
+        nursery.reviewedBy ||
+        nursery.reviewComments ||
+        nursery.reviewedAt
+      "
+    >
+      <div class="detail-section">
+        <div class="section-header">
+          <h3>
+            <div class="section-header-icon">
+              <i class="fas fa-clipboard-check"></i>
+            </div>
+            Approval History
+          </h3>
+        </div>
+        <div class="detail-content">
+          <div class="detail-row" *ngIf="nursery.approvalStatus">
+            <label><i class="fas fa-info-circle"></i> Approval Status:</label>
+            <span
+              class="badge approval-status-badge"
+              [class.badge-approved]="nursery.approvalStatus === 'approved'"
+              [class.badge-pending]="nursery.approvalStatus === 'pending'"
+              [class.badge-rejected]="nursery.approvalStatus === 'rejected'"
+              [class.badge-revision]="
+                nursery.approvalStatus === 'revision_requested'
+              "
+            >
+              <i
+                class="fas"
+                [class.fa-check-circle]="nursery.approvalStatus === 'approved'"
+                [class.fa-clock]="nursery.approvalStatus === 'pending'"
+                [class.fa-times-circle]="nursery.approvalStatus === 'rejected'"
+                [class.fa-edit]="nursery.approvalStatus === 'revision_requested'"
+              ></i>
+              {{
+                nursery.approvalStatus === "revision_requested"
+                  ? "Revision Requested"
+                  : (nursery.approvalStatus | titlecase)
+              }}
+            </span>
+          </div>
+          <div class="detail-row" *ngIf="nursery.reviewedBy">
+            <label><i class="fas fa-user"></i> Reviewed By:</label>
+            <span>{{ nursery.reviewedBy }}</span>
+          </div>
+          <div class="detail-row" *ngIf="nursery.reviewedAt">
+            <label><i class="fas fa-calendar"></i> Reviewed At:</label>
+            <span>{{ nursery.reviewedAt | date : "medium" }}</span>
+          </div>
+          <div class="detail-row" *ngIf="nursery.reviewComments">
+            <label><i class="fas fa-comment"></i> Review Comments:</label>
+            <span class="review-text">{{ nursery.reviewComments }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="system-info">
+      <div class="detail-section">
+        <div class="section-header">
+          <h3>
+            <div class="section-header-icon"><i class="fas fa-clock"></i></div>
+            System Information
+          </h3>
+        </div>
+        <div class="detail-content">
+          <div class="detail-row" *ngIf="nursery.createdBy">
+            <label>Created By:</label>
+            <span>{{ nursery.createdBy }}</span>
+          </div>
+          <div class="detail-row">
+            <label>Created:</label>
+            <span>{{ nursery.createdDate | date : "medium" }}</span>
+          </div>
+          <div class="detail-row">
+            <label>Last Updated:</label>
+            <span>{{ nursery.updatedAt | date : "medium" }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="nursery-actions-section">
+    <div
+      class="nursery-action-buttons form-actions"
+      style="display: flex; gap: 8px"
+    >
+      <a
+        *ngIf="canEdit()"
+        [routerLink]="['/nursery/edit', nursery.uuid]"
+        class="btn btn-secondary"
+      >
+        <i class="fas fa-edit"></i>
+        Edit Nursery
+      </a>
+      <button
+        *ngIf="canEdit()"
+        class="btn btn-success"
+        (click)="updateStatus()"
+      >
+        <i class="fas fa-toggle-on"></i>
+        Update Status
+      </button>
+      <button
+        *ngIf="canDelete()"
+        class="btn btn-danger"
+        (click)="deleteNursery()"
+      >
+        <i class="fas fa-trash"></i>
+        Delete Nursery
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- ===== Map Picker Overlay ===== -->
+<div class="map-overlay" *ngIf="isPickingLocation">
+  <div class="overlay-backdrop" (click)="cancelLocationPicker()"></div>
+  <div class="overlay-panel">
+    <div class="overlay-header">
+      <h3><i class="fas fa-map-pin"></i> Choose Location</h3>
+      <button
+        class="icon-btn"
+        (click)="cancelLocationPicker()"
+        aria-label="Close"
+      >
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="overlay-body">
+      <div class="picker-toolbar">
+        <input
+          id="placeSearch"
+          type="text"
+          class="place-input"
+          placeholder="Search place or address"
+        />
+        <div class="toolbar-actions">
+          <button class="btn btn-sm btn-secondary" (click)="toggleMapType()">
+            <i class="fas fa-layer-group"></i>
+            {{ currentMapType === "satellite" ? "Satellite" : "Road" }}
+          </button>
+          <button
+            class="btn btn-sm btn-secondary"
+            (click)="useCurrentLocation()"
+          >
+            <i class="fas fa-location-arrow"></i> Use My Location
+          </button>
+        </div>
+      </div>
+      <div id="mapPicker" class="map-picker"></div>
+    </div>
+    <div class="overlay-footer">
+      <button class="btn btn-secondary" (click)="cancelLocationPicker()">
+        Cancel
+      </button>
+      <button class="btn btn-primary" (click)="saveLocationFromPicker()">
+        Save Location
+      </button>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="isLoading" class="loading">Loading data...</div>
+<div *ngIf="!isLoading">Data loaded</div>
+<ng-template #loadingTpl>
+  <div class="loading-container">
+    <div class="spinner"></div>
+    <p>Loading nursery details...</p>
+  </div>
+</ng-template>
